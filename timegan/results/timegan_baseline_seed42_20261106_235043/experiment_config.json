@@ -1,0 +1,41 @@
+{
+    "experiment_name": "timegan_baseline_seed42_20261106_235043",
+    "dataset": ".\\data\\stock_data.csv",
+    "seed": 42,
+    "sequence_length": 24,
+    "module": "gru",
+    "hidden_dim": 24,
+    "num_layers": 3,
+    "epochs": 1,
+    "batch_size": 128,
+    "learning_rate": 0.001,
+    "metric_iteration": 0,
+    "device": "cpu",
+    "training_time_seconds": 18.92,
+    "original_data_shape": [
+        3685,
+        5
+    ],
+    "train_shape": [
+        2556,
+        24,
+        5
+    ],
+    "validation_shape": [
+        530,
+        24,
+        5
+    ],
+    "test_shape": [
+        530,
+        24,
+        5
+    ],
+    "generated_shape": [
+        2556,
+        24,
+        5
+    ],
+    "numpy_version": "2.3.5",
+    "pytorch_version": "2.9.1+cpu"
+}

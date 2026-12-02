@@ -1,0 +1,2 @@
+epoch,embedding_loss,supervised_loss,generator_loss,embedder_loss,discriminator_loss
+1,2.4589765787124636,0.00516387375537306,50.50706949234009,2.0624452382326126,1.9910997867584228

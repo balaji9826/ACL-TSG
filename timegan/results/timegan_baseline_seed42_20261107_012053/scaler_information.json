@@ -1,0 +1,21 @@
+{
+    "feature_minimum": [
+        49.274517,
+        50.541279,
+        47.669952,
+        49.681866,
+        7900.0
+    ],
+    "feature_maximum": [
+        609.436218,
+        610.469482,
+        605.362671,
+        606.142639,
+        82768100.0
+    ],
+    "feature_range": [
+        0,
+        1
+    ],
+    "scaler_fitted_on": "training observations only"
+}
