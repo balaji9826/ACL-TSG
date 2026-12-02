@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACL-TSG · Adaptive Conflict-Aware Logic Guided Time-Series Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen" class="loading-screen">
+  <div class="loading-content">
+    <div class="loading-logo">
+      <div class="logo-pulse"></div>
+      <span class="loading-brand">ACL<span>·</span>TSG</span>
+    </div>
+    <div class="loading-bar-wrap"><div class="loading-bar" id="loading-bar"></div></div>
+    <p class="loading-text" id="loading-text">Initializing engine...</p>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container" class="toast-container"></div>
+
+<!-- Modal Overlay -->
+<div id="modal-overlay" class="modal-overlay">
+  <div class="modal-box" id="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title">Modal Title</h3>
+      <button class="modal-close" id="modal-close">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="modal-cancel">Cancel</button>
+      <button class="btn btn-primary" id="modal-confirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- App Shell -->
+<div class="app-shell" id="app-shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon"><span>⚡</span></div>
+        <div class="logo-text">
+          <span class="logo-title">ACL·TSG</span>
+          <span class="logo-sub">v2.4.1</span>
+        </div>
+      </div>
+      <button class="sidebar-collapse-btn" id="sidebar-toggle" title="Collapse sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a class="nav-item active" data-page="dashboard" href="#">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+        <span class="nav-label">Dashboard</span>
+        <span class="nav-badge">Live</span>
+      </a>
+      <a class="nav-item" data-page="dataset" href="#">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+        <span class="nav-label">Dataset Upload</span>
+      </a>
+      <a class="nav-item" data-page="rules" href="#">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg></span>
+        <span class="nav-label">Rule Configuration</span>
+      </a>
+      <a class="nav-item" data-page="conflicts" href="#">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+        <span class="nav-label">Conflict Detection</span>
+        <span class="nav-badge danger">3</span>
+      </a>
+      <div class="nav-section-label">Generation</div>
+      <a class="nav-item" data-page="generator" href="#">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>
+        <span class="nav-label">Time-Series Generator</span>
+      </a>
+      <a class="nav-item" data-page="analytics" href="#">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+        <span class="nav-label">Analytics</span>
+      </a>
+      <a class="nav-item" data-page="experiments" href="#">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span>
+        <span class="nav-label">Experiments</span>
+      </a>
+      <div class="nav-section-label">System</div>
+      <a class="nav-item" data-page="settings" href="#">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></span>
+        <span class="nav-label">Settings</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="system-health">
+        <div class="health-dot active"></div>
+        <span>System Nominal</span>
+      </div>
+      <div class="sidebar-user">
+        <div class="user-avatar">RS</div>
+        <div class="user-info">
+          <span class="user-name">Rahul Sharma</span>
+          <span class="user-role">Lead Engineer</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-wrapper">
+
+    <!-- Top Navbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn" id="mobile-menu-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="topbar-breadcrumb">
+          <span class="breadcrumb-project">Adaptive Conflict-Aware Logic Guided Time-Series Generator</span>
+          <span class="breadcrumb-sep">›</span>
+          <span class="breadcrumb-page" id="breadcrumb-page">Dashboard</span>
+        </div>
+      </div>
+      <div class="topbar-center">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" placeholder="Search datasets, experiments, rules..." class="search-input" id="global-search" />
+          <span class="search-shortcut">⌘K</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn theme-toggle-btn" id="theme-toggle" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+        <button class="topbar-btn notif-btn" id="notif-btn" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span class="notif-badge">4</span>
+        </button>
+        <div class="topbar-profile" id="topbar-profile">
+          <div class="profile-avatar">RS</div>
+          <div class="profile-meta">
+            <span class="profile-name">Rahul Sharma</span>
+            <span class="profile-status"><span class="status-dot"></span>Active</span>
+          </div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="page-content" id="page-content">
+
+      <!-- ===== PAGE: DASHBOARD ===== -->
+      <section class="page" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Real-time overview of your ACL-TSG system</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-ghost" onclick="showToast('Refreshing data...','info')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+              Refresh
+            </button>
+            <button class="btn btn-primary" onclick="navigateTo('generator')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              New Generation
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--accent:#2563eb">
+            <div class="kpi-icon" style="background:rgba(37,99,235,.12)"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+            <div class="kpi-body">
+              <div class="kpi-value" data-target="47">0</div>
+              <div class="kpi-label">Total Datasets</div>
+              <div class="kpi-delta positive">+5 this week</div>
+            </div>
+            <div class="kpi-sparkline"><canvas id="spark1"></canvas></div>
+          </div>
+          <div class="kpi-card" style="--accent:#10b981">
+            <div class="kpi-icon" style="background:rgba(16,185,129,.12)"><svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+            <div class="kpi-body">
+              <div class="kpi-value" data-target="1284">0</div>
+              <div class="kpi-label">Generated Sequences</div>
+              <div class="kpi-delta positive">+142 today</div>
+            </div>
+            <div class="kpi-sparkline"><canvas id="spark2"></canvas></div>
+          </div>
+          <div class="kpi-card" style="--accent:#8b5cf6">
+            <div class="kpi-icon" style="background:rgba(139,92,246,.12)"><svg viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg></div>
+            <div class="kpi-body">
+              <div class="kpi-value" data-target="18">0</div>
+              <div class="kpi-label">Active Constraints</div>
+              <div class="kpi-delta neutral">Stable</div>
+            </div>
+            <div class="kpi-sparkline"><canvas id="spark3"></canvas></div>
+          </div>
+          <div class="kpi-card" style="--accent:#f59e0b">
+            <div class="kpi-icon" style="background:rgba(245,158,11,.12)"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+            <div class="kpi-body">
+              <div class="kpi-value" data-target="7">0</div>
+              <div class="kpi-label">Detected Conflicts</div>
+              <div class="kpi-delta negative">+2 new</div>
+            </div>
+            <div class="kpi-sparkline"><canvas id="spark4"></canvas></div>
+          </div>
+          <div class="kpi-card" style="--accent:#06b6d4">
+            <div class="kpi-icon" style="background:rgba(6,182,212,.12)"><svg viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+            <div class="kpi-body">
+              <div class="kpi-value" data-target="94" data-suffix="%">0</div>
+              <div class="kpi-label">Model Accuracy</div>
+              <div class="kpi-delta positive">+1.2%</div>
+            </div>
+            <div class="kpi-sparkline"><canvas id="spark5"></canvas></div>
+          </div>
+          <div class="kpi-card" style="--accent:#ec4899">
+            <div class="kpi-icon" style="background:rgba(236,72,153,.12)"><svg viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+            <div class="kpi-body">
+              <div class="kpi-value" data-target="36">0</div>
+              <div class="kpi-label">Training Sessions</div>
+              <div class="kpi-delta positive">+4 today</div>
+            </div>
+            <div class="kpi-sparkline"><canvas id="spark6"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-grid">
+          <div class="chart-card large">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Real vs Synthetic Data</h3>
+                <p class="chart-sub">Distribution comparison over time</p>
+              </div>
+              <div class="chart-controls">
+                <button class="chart-btn active" data-range="7d">7D</button>
+                <button class="chart-btn" data-range="30d">30D</button>
+                <button class="chart-btn" data-range="90d">90D</button>
+              </div>
+            </div>
+            <canvas id="realSyntheticChart" height="220"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Conflict Severity</h3>
+                <p class="chart-sub">Distribution by severity level</p>
+              </div>
+            </div>
+            <canvas id="conflictSeverityChart" height="220"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Rule Satisfaction</h3>
+                <p class="chart-sub">Per-rule compliance rate</p>
+              </div>
+            </div>
+            <canvas id="ruleSatisfactionChart" height="220"></canvas>
+          </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Recent Activity</h3>
+            <button class="btn btn-ghost btn-sm">View All</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Dataset</th>
+                  <th>Status</th>
+                  <th>Rules</th>
+                  <th>Conflicts</th>
+                  <th>Time</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="activity-table-body">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PAGE: DATASET UPLOAD ===== -->
+      <section class="page hidden" id="page-dataset">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Dataset Upload</h1>
+            <p class="page-subtitle">Upload and analyze your time-series data</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-ghost">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Sample Dataset
+            </button>
+          </div>
+        </div>
+
+        <div class="upload-layout">
+          <!-- Drop Zone -->
+          <div class="drop-zone" id="drop-zone">
+            <div class="drop-zone-inner">
+              <div class="drop-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 14.899A7 7 0 1115.71 8h1.79a4.5 4.5 0 012.5 8.242"/><path d="M12 12v9"/><path d="M8.5 16.5L12 13l3.5 3.5"/></svg>
+              </div>
+              <h3>Drop your CSV file here</h3>
+              <p>or <label class="upload-link" for="file-input">browse from your computer</label></p>
+              <p class="drop-hint">Supports CSV, TSV files up to 500MB</p>
+              <input type="file" id="file-input" accept=".csv,.tsv" hidden />
+              <button class="btn btn-primary mt-16" onclick="document.getElementById('file-input').click()">Choose File</button>
+            </div>
+          </div>
+
+          <!-- Dataset Stats -->
+          <div class="dataset-stats-grid" id="dataset-stats-section">
+            <div class="stat-widget">
+              <div class="stat-widget-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+              <div><div class="stat-widget-val" id="ds-rows">12,450</div><div class="stat-widget-label">Total Rows</div></div>
+            </div>
+            <div class="stat-widget">
+              <div class="stat-widget-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg></div>
+              <div><div class="stat-widget-val" id="ds-cols">8</div><div class="stat-widget-label">Columns</div></div>
+            </div>
+            <div class="stat-widget">
+              <div class="stat-widget-icon yellow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+              <div><div class="stat-widget-val" id="ds-missing">2.3%</div><div class="stat-widget-label">Missing Values</div></div>
+            </div>
+            <div class="stat-widget">
+              <div class="stat-widget-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg></div>
+              <div><div class="stat-widget-val" id="ds-quality">87.4</div><div class="stat-widget-label">Quality Score</div></div>
+            </div>
+          </div>
+
+          <!-- Quality Score Bar -->
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">Data Quality Analysis</h3></div>
+            <div class="quality-bars">
+              <div class="quality-bar-item">
+                <div class="quality-bar-label"><span>Completeness</span><span>94.2%</span></div>
+                <div class="quality-bar-track"><div class="quality-bar-fill" style="width:94.2%;background:var(--success)"></div></div>
+              </div>
+              <div class="quality-bar-item">
+                <div class="quality-bar-label"><span>Consistency</span><span>88.7%</span></div>
+                <div class="quality-bar-track"><div class="quality-bar-fill" style="width:88.7%;background:var(--primary)"></div></div>
+              </div>
+              <div class="quality-bar-item">
+                <div class="quality-bar-label"><span>Validity</span><span>91.5%</span></div>
+                <div class="quality-bar-track"><div class="quality-bar-fill" style="width:91.5%;background:#8b5cf6"></div></div>
+              </div>
+              <div class="quality-bar-item">
+                <div class="quality-bar-label"><span>Uniqueness</span><span>79.3%</span></div>
+                <div class="quality-bar-track"><div class="quality-bar-fill" style="width:79.3%;background:var(--warning)"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column Analysis -->
+        <div class="card mt-20">
+          <div class="card-header"><h3 class="card-title">Column Analysis</h3><span class="badge badge-blue">8 columns detected</span></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Column Name</th><th>Data Type</th><th>Non-Null</th><th>Unique</th><th>Min</th><th>Max</th><th>Mean</th><th>Status</th></tr>
+              </thead>
+              <tbody id="column-analysis-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Preview Table -->
+        <div class="card mt-20">
+          <div class="card-header"><h3 class="card-title">Dataset Preview</h3><span class="badge badge-gray">Showing first 10 rows</span></div>
+          <div class="table-wrap">
+            <table class="data-table" id="preview-table">
+              <thead><tr><th>timestamp</th><th>value_1</th><th>value_2</th><th>value_3</th><th>category</th><th>signal</th><th>noise</th><th>label</th></tr></thead>
+              <tbody id="preview-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PAGE: RULE CONFIGURATION ===== -->
+      <section class="page hidden" id="page-rules">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Rule Configuration</h1>
+            <p class="page-subtitle">Configure logic constraints for time-series generation</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-ghost" onclick="showToast('Rules saved successfully','success')">Save All</button>
+            <button class="btn btn-primary" onclick="openAddRuleModal()">+ Add Custom Rule</button>
+          </div>
+        </div>
+
+        <div class="rules-grid" id="rules-grid"></div>
+      </section>
+
+      <!-- ===== PAGE: CONFLICT DETECTION ===== -->
+      <section class="page hidden" id="page-conflicts">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Conflict Detection</h1>
+            <p class="page-subtitle">Identify and resolve rule conflicts automatically</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-ghost" onclick="showToast('Scanning for conflicts...','info')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              Run Scan
+            </button>
+            <button class="btn btn-primary" onclick="showToast('Auto-resolved 3 conflicts','success')">Auto Resolve</button>
+          </div>
+        </div>
+
+        <!-- Severity Summary -->
+        <div class="severity-cards">
+          <div class="severity-card" style="--c:#10b981">
+            <div class="severity-pct" id="sev-low">12%</div>
+            <div class="severity-bar-track"><div class="severity-bar-fill" style="width:12%;background:#10b981"></div></div>
+            <div class="severity-label">Low</div>
+          </div>
+          <div class="severity-card" style="--c:#f59e0b">
+            <div class="severity-pct" id="sev-medium">41%</div>
+            <div class="severity-bar-track"><div class="severity-bar-fill" style="width:41%;background:#f59e0b"></div></div>
+            <div class="severity-label">Medium</div>
+          </div>
+          <div class="severity-card" style="--c:#ef4444">
+            <div class="severity-pct" id="sev-high">33%</div>
+            <div class="severity-bar-track"><div class="severity-bar-fill" style="width:33%;background:#ef4444"></div></div>
+            <div class="severity-label">High</div>
+          </div>
+          <div class="severity-card" style="--c:#7c3aed">
+            <div class="severity-pct" id="sev-critical">14%</div>
+            <div class="severity-bar-track"><div class="severity-bar-fill" style="width:14%;background:#7c3aed"></div></div>
+            <div class="severity-label">Critical</div>
+          </div>
+        </div>
+
+        <!-- Conflict Charts Row -->
+        <div class="two-col-grid">
+          <div class="chart-card">
+            <div class="chart-header"><h3 class="chart-title">Conflict Heatmap</h3><p class="chart-sub">Rule pair interaction strength</p></div>
+            <div id="heatmap-container" class="heatmap-container"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><h3 class="chart-title">Conflict Timeline</h3><p class="chart-sub">Conflict detection over time</p></div>
+            <canvas id="conflictTimelineChart" height="240"></canvas>
+          </div>
+        </div>
+
+        <!-- Priority Resolution Graph -->
+        <div class="chart-card mt-20">
+          <div class="chart-header"><h3 class="chart-title">Priority Resolution Graph</h3><p class="chart-sub">Resolution strategy effectiveness</p></div>
+          <canvas id="priorityResolutionChart" height="160"></canvas>
+        </div>
+
+        <!-- Conflict Table -->
+        <div class="card mt-20">
+          <div class="card-header"><h3 class="card-title">Detected Conflicts</h3><span class="badge badge-red">7 active</span></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Rule A</th><th>Rule B</th><th>Conflict Score</th><th>Severity</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="conflict-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PAGE: GENERATOR ===== -->
+      <section class="page hidden" id="page-generator">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Time-Series Generator</h1>
+            <p class="page-subtitle">Generate synthetic sequences with constraint-guided logic</p>
+          </div>
+        </div>
+
+        <div class="generator-layout">
+          <!-- Config Panel -->
+          <div class="gen-config-panel">
+            <div class="card">
+              <div class="card-header"><h3 class="card-title">Generation Parameters</h3></div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Dataset</label>
+                  <select class="form-select" id="gen-dataset">
+                    <option>ECG_Cardiac_2024.csv</option>
+                    <option>Stock_Market_Q3.csv</option>
+                    <option>Weather_Sensor_Array.csv</option>
+                    <option>Industrial_IoT_v2.csv</option>
+                    <option>EEG_BrainWave.csv</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Generator Type</label>
+                  <select class="form-select" id="gen-type">
+                    <option>TimeGAN + Logic Rules</option>
+                    <option>CTGAN Constrained</option>
+                    <option>LSTM Autoregressive</option>
+                    <option>Diffusion Model</option>
+                    <option>VAE Guided</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Sequence Length</label>
+                  <div class="slider-group">
+                    <input type="range" min="50" max="2000" value="500" class="range-slider" id="seq-length" oninput="document.getElementById('seq-length-val').textContent=this.value" />
+                    <span class="range-val" id="seq-length-val">500</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Number of Samples</label>
+                  <div class="slider-group">
+                    <input type="range" min="1" max="500" value="50" class="range-slider" id="num-samples" oninput="document.getElementById('num-samples-val').textContent=this.value" />
+                    <span class="range-val" id="num-samples-val">50</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Noise Level</label>
+                  <div class="slider-group">
+                    <input type="range" min="0" max="100" value="20" class="range-slider" id="noise-level" oninput="document.getElementById('noise-level-val').textContent=this.value+'%'" />
+                    <span class="range-val" id="noise-level-val">20%</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Rule Strength</label>
+                  <div class="slider-group">
+                    <input type="range" min="0" max="100" value="75" class="range-slider" id="rule-strength" oninput="document.getElementById('rule-strength-val').textContent=this.value+'%'" />
+                    <span class="range-val" id="rule-strength-val">75%</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Seed (optional)</label>
+                  <input type="number" class="form-input" placeholder="42" id="gen-seed" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Temperature</label>
+                  <div class="slider-group">
+                    <input type="range" min="0" max="200" value="100" class="range-slider" id="gen-temp" oninput="document.getElementById('gen-temp-val').textContent=(this.value/100).toFixed(2)" />
+                    <span class="range-val" id="gen-temp-val">1.00</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="gen-actions">
+                <button class="btn btn-primary btn-lg" id="generate-btn" onclick="startGeneration()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  Generate
+                </button>
+                <button class="btn btn-ghost btn-lg" id="stop-btn" onclick="stopGeneration()" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                  Stop
+                </button>
+                <button class="btn btn-ghost btn-lg" onclick="resetGenerator()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v6h6"/><path d="M3 13a9 9 0 103-7.7L3 8"/></svg>
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <!-- Active Rules Summary -->
+            <div class="card mt-16">
+              <div class="card-header"><h3 class="card-title">Active Rules</h3><span class="badge badge-green">6 enabled</span></div>
+              <div class="active-rules-list" id="active-rules-list"></div>
+            </div>
+          </div>
+
+          <!-- Output Panel -->
+          <div class="gen-output-panel">
+            <!-- Progress -->
+            <div class="card" id="gen-progress-card">
+              <div class="card-header"><h3 class="card-title">Generation Status</h3><div class="gen-status-badge" id="gen-status-badge"><span class="status-dot"></span>Ready</div></div>
+              <div class="gen-progress-wrap">
+                <div class="gen-progress-bar-track"><div class="gen-progress-bar" id="gen-progress-bar" style="width:0%"></div></div>
+                <div class="gen-progress-meta">
+                  <span id="gen-progress-text">Awaiting input parameters</span>
+                  <span id="gen-progress-pct">0%</span>
+                </div>
+              </div>
+              <div class="gen-metrics-row" id="gen-metrics-row">
+                <div class="gen-metric"><span class="gen-metric-val" id="gm-time">—</span><span class="gen-metric-label">Time (s)</span></div>
+                <div class="gen-metric"><span class="gen-metric-val" id="gm-loss">—</span><span class="gen-metric-label">Loss</span></div>
+                <div class="gen-metric"><span class="gen-metric-val" id="gm-score">—</span><span class="gen-metric-label">Quality</span></div>
+                <div class="gen-metric"><span class="gen-metric-val" id="gm-compliance">—</span><span class="gen-metric-label">Compliance</span></div>
+              </div>
+            </div>
+
+            <!-- Generated Chart -->
+            <div class="chart-card mt-16">
+              <div class="chart-header">
+                <div><h3 class="chart-title">Generated Sequence</h3><p class="chart-sub" id="gen-chart-sub">No sequence generated yet</p></div>
+                <div class="chart-controls">
+                  <button class="chart-btn active" onclick="switchGenView('line')">Line</button>
+                  <button class="chart-btn" onclick="switchGenView('bar')">Bar</button>
+                </div>
+              </div>
+              <canvas id="generatedChart" height="280"></canvas>
+            </div>
+
+            <!-- Download Actions -->
+            <div class="download-panel mt-16">
+              <button class="btn btn-success" onclick="downloadCSV()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download CSV
+              </button>
+              <button class="btn btn-ghost" onclick="downloadJSON()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Download JSON
+              </button>
+              <button class="btn btn-primary" onclick="saveExperiment()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Save Experiment
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PAGE: ANALYTICS ===== -->
+      <section class="page hidden" id="page-analytics">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Analytics</h1>
+            <p class="page-subtitle">Model performance and generation quality metrics</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-ghost">Export Report</button>
+          </div>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Realism Score</div>
+            <div class="metric-value">0.924</div>
+            <div class="metric-gauge"><div class="metric-gauge-fill" style="width:92.4%;background:#10b981"></div></div>
+            <div class="metric-change positive">+0.031 vs last run</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Predictive Score</div>
+            <div class="metric-value">0.887</div>
+            <div class="metric-gauge"><div class="metric-gauge-fill" style="width:88.7%;background:#2563eb"></div></div>
+            <div class="metric-change positive">+0.012 vs last run</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Discriminative Score</div>
+            <div class="metric-value">0.831</div>
+            <div class="metric-gauge"><div class="metric-gauge-fill" style="width:83.1%;background:#8b5cf6"></div></div>
+            <div class="metric-change negative">-0.008 vs last run</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Constraint Compliance</div>
+            <div class="metric-value">96.2%</div>
+            <div class="metric-gauge"><div class="metric-gauge-fill" style="width:96.2%;background:#06b6d4"></div></div>
+            <div class="metric-change positive">+1.4% vs last run</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Conflict Resolution Rate</div>
+            <div class="metric-value">91.8%</div>
+            <div class="metric-gauge"><div class="metric-gauge-fill" style="width:91.8%;background:#f59e0b"></div></div>
+            <div class="metric-change positive">+3.2% vs last run</div>
+          </div>
+        </div>
+
+        <!-- Analytics Charts -->
+        <div class="charts-grid">
+          <div class="chart-card large">
+            <div class="chart-header"><h3 class="chart-title">Model Loss Curve</h3><p class="chart-sub">Training vs Validation loss over epochs</p></div>
+            <canvas id="lossCurveChart" height="220"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><h3 class="chart-title">Distribution Matching</h3><p class="chart-sub">Statistical moments comparison</p></div>
+            <canvas id="distributionChart" height="220"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><h3 class="chart-title">Constraint Satisfaction</h3><p class="chart-sub">Per-rule compliance over runs</p></div>
+            <canvas id="constraintChart" height="220"></canvas>
+          </div>
+          <div class="chart-card large">
+            <div class="chart-header"><h3 class="chart-title">Accuracy Trend</h3><p class="chart-sub">Model accuracy across experiments</p></div>
+            <canvas id="accuracyTrendChart" height="220"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PAGE: EXPERIMENTS ===== -->
+      <section class="page hidden" id="page-experiments">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Experiments</h1>
+            <p class="page-subtitle">Manage and compare your generation experiments</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-ghost">Compare Selected</button>
+            <button class="btn btn-primary" onclick="navigateTo('generator')">+ New Experiment</button>
+          </div>
+        </div>
+
+        <!-- Experiment Cards -->
+        <div class="experiment-grid" id="experiment-grid"></div>
+
+        <!-- Performance Comparison -->
+        <div class="chart-card mt-20">
+          <div class="chart-header"><h3 class="chart-title">Performance Comparison</h3><p class="chart-sub">Cross-experiment metric comparison</p></div>
+          <canvas id="perfComparisonChart" height="200"></canvas>
+        </div>
+      </section>
+
+      <!-- ===== PAGE: SETTINGS ===== -->
+      <section class="page hidden" id="page-settings">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Settings</h1>
+            <p class="page-subtitle">Configure system preferences and model parameters</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-primary" onclick="showToast('Settings saved','success')">Save Changes</button>
+          </div>
+        </div>
+
+        <div class="settings-layout">
+          <div class="settings-sidebar">
+            <button class="settings-tab active" data-settings-tab="appearance">Appearance</button>
+            <button class="settings-tab" data-settings-tab="api">API & Endpoints</button>
+            <button class="settings-tab" data-settings-tab="model">Model Parameters</button>
+            <button class="settings-tab" data-settings-tab="export">Export Settings</button>
+            <button class="settings-tab" data-settings-tab="notifications">Notifications</button>
+          </div>
+
+          <div class="settings-content">
+
+            <div class="settings-panel active" id="settings-appearance">
+              <h2 class="settings-section-title">Appearance</h2>
+              <div class="settings-group">
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Dark Mode</div><div class="setting-desc">Switch to dark theme across all views</div></div>
+                  <label class="toggle-switch"><input type="checkbox" id="dark-mode-toggle" onchange="handleDarkModeToggle(this)" /><span class="toggle-knob"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Compact Mode</div><div class="setting-desc">Reduce spacing for more data density</div></div>
+                  <label class="toggle-switch"><input type="checkbox" /><span class="toggle-knob"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Animate Charts</div><div class="setting-desc">Enable chart entry animations</div></div>
+                  <label class="toggle-switch"><input type="checkbox" checked /><span class="toggle-knob"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Show Tooltips</div><div class="setting-desc">Display contextual help tooltips</div></div>
+                  <label class="toggle-switch"><input type="checkbox" checked /><span class="toggle-knob"></span></label>
+                </div>
+              </div>
+              <h3 class="settings-subsection">Accent Color</h3>
+              <div class="color-swatches">
+                <div class="swatch active" style="background:#2563eb" data-color="#2563eb"></div>
+                <div class="swatch" style="background:#7c3aed" data-color="#7c3aed"></div>
+                <div class="swatch" style="background:#059669" data-color="#059669"></div>
+                <div class="swatch" style="background:#dc2626" data-color="#dc2626"></div>
+                <div class="swatch" style="background:#d97706" data-color="#d97706"></div>
+                <div class="swatch" style="background:#0891b2" data-color="#0891b2"></div>
+                <div class="swatch" style="background:#db2777" data-color="#db2777"></div>
+              </div>
+            </div>
+
+            <div class="settings-panel" id="settings-api">
+              <h2 class="settings-section-title">API & Endpoints</h2>
+              <div class="settings-group">
+                <div class="form-group"><label class="form-label">Backend API URL</label><input class="form-input" value="http://localhost:8000/api/v1" /></div>
+                <div class="form-group"><label class="form-label">WebSocket URL</label><input class="form-input" value="ws://localhost:8000/ws" /></div>
+                <div class="form-group"><label class="form-label">API Key</label>
+                  <div class="input-with-btn">
+                    <input class="form-input" type="password" value="sk-acltsg-xk92jd82hd92jd82j" id="api-key-input" />
+                    <button class="btn btn-ghost btn-sm" onclick="toggleApiKey()">Show</button>
+                  </div>
+                </div>
+                <div class="form-group"><label class="form-label">Request Timeout (ms)</label><input class="form-input" type="number" value="30000" /></div>
+                <div class="form-group">
+                  <label class="form-label">Environment</label>
+                  <select class="form-select"><option>Development</option><option>Staging</option><option selected>Production</option></select>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-panel" id="settings-model">
+              <h2 class="settings-section-title">Model Parameters</h2>
+              <div class="settings-group">
+                <div class="form-group"><label class="form-label">Learning Rate</label><input class="form-input" type="number" step="0.0001" value="0.0002" /></div>
+                <div class="form-group"><label class="form-label">Batch Size</label><input class="form-input" type="number" value="64" /></div>
+                <div class="form-group"><label class="form-label">Epochs</label><input class="form-input" type="number" value="200" /></div>
+                <div class="form-group"><label class="form-label">Hidden Dimension</label><input class="form-input" type="number" value="128" /></div>
+                <div class="form-group"><label class="form-label">Latent Dimension</label><input class="form-input" type="number" value="64" /></div>
+                <div class="form-group">
+                  <label class="form-label">Optimizer</label>
+                  <select class="form-select"><option selected>Adam</option><option>AdamW</option><option>SGD</option><option>RMSprop</option></select>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Early Stopping</div><div class="setting-desc">Halt training when validation loss plateaus</div></div>
+                  <label class="toggle-switch"><input type="checkbox" checked /><span class="toggle-knob"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Mixed Precision (FP16)</div><div class="setting-desc">Use half-precision for faster training</div></div>
+                  <label class="toggle-switch"><input type="checkbox" /><span class="toggle-knob"></span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-panel" id="settings-export">
+              <h2 class="settings-section-title">Export Settings</h2>
+              <div class="settings-group">
+                <div class="form-group">
+                  <label class="form-label">Default Export Format</label>
+                  <select class="form-select"><option selected>CSV</option><option>JSON</option><option>Parquet</option><option>HDF5</option></select>
+                </div>
+                <div class="form-group"><label class="form-label">Output Directory</label><input class="form-input" value="/outputs/acl-tsg/" /></div>
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Include Metadata</div><div class="setting-desc">Append generation params to export files</div></div>
+                  <label class="toggle-switch"><input type="checkbox" checked /><span class="toggle-knob"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Compress Outputs</div><div class="setting-desc">GZIP compress exported datasets</div></div>
+                  <label class="toggle-switch"><input type="checkbox" /><span class="toggle-knob"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Auto-export on Generate</div><div class="setting-desc">Automatically save outputs after each run</div></div>
+                  <label class="toggle-switch"><input type="checkbox" checked /><span class="toggle-knob"></span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-panel" id="settings-notifications">
+              <h2 class="settings-section-title">Notifications</h2>
+              <div class="settings-group">
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Desktop Notifications</div><div class="setting-desc">Browser push notifications for completed jobs</div></div>
+                  <label class="toggle-switch"><input type="checkbox" checked /><span class="toggle-knob"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Email Alerts</div><div class="setting-desc">Email on critical conflicts or failures</div></div>
+                  <label class="toggle-switch"><input type="checkbox" /><span class="toggle-knob"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-name">Sound Alerts</div><div class="setting-desc">Play sound on generation complete</div></div>
+                  <label class="toggle-switch"><input type="checkbox" /><span class="toggle-knob"></span></label>
+                </div>
+                <div class="form-group mt-16"><label class="form-label">Email Address</label><input class="form-input" type="email" placeholder="you@example.com" /></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.local
+node_modules/
+storage/uploads/
+storage/experiments/
+*.log
