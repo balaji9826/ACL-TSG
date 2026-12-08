@@ -1,0 +1,62 @@
+{
+  "title": "Phase 4.3 Training-Stage Diversity Diagnosis",
+  "status": "completed",
+  "preliminary_training_budget": "10 epochs per TimeGAN phase; not a convergence claim",
+  "seeds": [
+    {
+      "seed": 17,
+      "wall_seconds": 21.891179299913347,
+      "process_cpu_seconds": 21.0,
+      "checkpoint_names": [
+        "initial_untrained",
+        "after_embedding_recovery",
+        "after_supervisor",
+        "joint_epoch_0001",
+        "joint_epoch_0002",
+        "joint_epoch_0005",
+        "joint_epoch_0010"
+      ],
+      "snapshot_count": 7,
+      "batch_diagnostic_records": 1470
+    },
+    {
+      "seed": 42,
+      "wall_seconds": 21.825133299920708,
+      "process_cpu_seconds": 21.140625,
+      "checkpoint_names": [
+        "initial_untrained",
+        "after_embedding_recovery",
+        "after_supervisor",
+        "joint_epoch_0001",
+        "joint_epoch_0002",
+        "joint_epoch_0005",
+        "joint_epoch_0010"
+      ],
+      "snapshot_count": 7,
+      "batch_diagnostic_records": 1470
+    },
+    {
+      "seed": 73,
+      "wall_seconds": 22.149450100027025,
+      "process_cpu_seconds": 21.046875,
+      "checkpoint_names": [
+        "initial_untrained",
+        "after_embedding_recovery",
+        "after_supervisor",
+        "joint_epoch_0001",
+        "joint_epoch_0002",
+        "joint_epoch_0005",
+        "joint_epoch_0010"
+      ],
+      "snapshot_count": 7,
+      "batch_diagnostic_records": 1470
+    }
+  ],
+  "total_wall_seconds": 67.35390400001779,
+  "held_out_test_rows_read": 0,
+  "limitations": [
+    "The study diagnoses checkpoints from a fixed short training budget; it does not establish convergence.",
+    "Validation is used only as a reference distribution, not for optimization or model selection.",
+    "Generated samples are unprojected. Feasibility is reported separately from diversity."
+  ]
+}

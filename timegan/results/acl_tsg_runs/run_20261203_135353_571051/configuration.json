@@ -1,0 +1,32 @@
+{
+  "batch_size": 128,
+  "configured_soft_rules": [],
+  "device": "cpu",
+  "epochs": 1,
+  "feature_order": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "hidden_dim": 4,
+  "input_csv": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+  "num_layers": 2,
+  "output_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\acl_tsg_runs\\run_20261203_135353_571051",
+  "preprocessing": "OHLCV log-return features plus log1p(volume), StandardScaler fit on training split only",
+  "recovery_output_activation": "linear",
+  "row_order": "CSV source order; date direction unverified because no date column",
+  "seed": 42,
+  "sequence_length": 8,
+  "software_versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "python": "3.11.9",
+    "scikit_learn": "1.7.2",
+    "torch": "2.9.1+cpu"
+  },
+  "timegan_training_objective": "original TimeGAN objective; no adaptive logical loss applied",
+  "train_ratio": 0.7,
+  "validation_ratio": 0.15
+}

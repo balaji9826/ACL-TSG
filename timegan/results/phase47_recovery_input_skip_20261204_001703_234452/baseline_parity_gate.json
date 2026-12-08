@@ -1,0 +1,56 @@
+{
+  "all_passed": true,
+  "seeds_completed": [
+    17,
+    42,
+    73
+  ],
+  "seeds": [
+    {
+      "seed": 17,
+      "checks": {
+        "final_model_parameters": true,
+        "optimizer_e_state": true,
+        "optimizer_g_state": true,
+        "optimizer_d_state": true,
+        "training_history": true,
+        "legacy_losses": true,
+        "post_training_rng": true,
+        "fixed_output_bank_A": true,
+        "fixed_output_bank_B": true
+      },
+      "all_passed": true
+    },
+    {
+      "seed": 42,
+      "checks": {
+        "final_model_parameters": true,
+        "optimizer_e_state": true,
+        "optimizer_g_state": true,
+        "optimizer_d_state": true,
+        "training_history": true,
+        "legacy_losses": true,
+        "post_training_rng": true,
+        "fixed_output_bank_A": true,
+        "fixed_output_bank_B": true
+      },
+      "all_passed": true
+    },
+    {
+      "seed": 73,
+      "checks": {
+        "final_model_parameters": true,
+        "optimizer_e_state": true,
+        "optimizer_g_state": true,
+        "optimizer_d_state": true,
+        "training_history": true,
+        "legacy_losses": true,
+        "post_training_rng": true,
+        "fixed_output_bank_A": true,
+        "fixed_output_bank_B": true
+      },
+      "all_passed": true
+    }
+  ],
+  "intervention_training_started": false
+}

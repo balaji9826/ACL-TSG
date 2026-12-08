@@ -1,0 +1,80 @@
+{
+  "arm": "target_gradient_ratio_0.01",
+  "baseline_git_commit": "49e011c3d49555bb1909f144fad03652ec79e08d",
+  "batch_size": 128,
+  "device": "cpu",
+  "epochs": 10,
+  "feature_order": [
+    "Open_Return",
+    "High_Return",
+    "Low_Return",
+    "Close_Return",
+    "Log_Volume"
+  ],
+  "hidden_dim": 4,
+  "learning_rate": 0.001,
+  "logical_loss_weight": 0.0,
+  "num_layers": 2,
+  "scaler_maximum": [
+    0.17443434428127055,
+    0.1975028659633381,
+    0.15473518124887883,
+    0.18225108663962553,
+    18.231553291503058
+  ],
+  "scaler_minimum": [
+    -0.1062957194939581,
+    -0.0789799957464591,
+    -0.1425670031740554,
+    -0.12340152817981365,
+    8.974744612722734
+  ],
+  "seed": 73,
+  "sequence_length": 8,
+  "source_feature_order": [
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Volume"
+  ],
+  "split": {
+    "acf_sequence_length": 8,
+    "acf_training_pairs": 1932,
+    "acf_training_rows_omitted": 3,
+    "acf_training_rows_used": 2576,
+    "acf_training_sequences": 322,
+    "acf_validation_pairs": 414,
+    "acf_validation_rows_omitted": 1,
+    "acf_validation_rows_used": 552,
+    "acf_validation_sequences": 69,
+    "csv": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+    "held_out_test_rows_read": 0,
+    "model_feature_order": [
+      "Open_Return",
+      "High_Return",
+      "Low_Return",
+      "Close_Return",
+      "Log_Volume"
+    ],
+    "rows_read": 3132,
+    "scaler": "MinMaxScaler(feature_range=(0, 1)) fitted on training return features only",
+    "source_feature_order": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume"
+    ],
+    "train_only_scaler_fit_rows": 2579,
+    "training_rows": 2579,
+    "training_windows": 2572,
+    "validation_rows": 553,
+    "validation_windows": 546,
+    "window_stride": 1
+  },
+  "temporal_loss": "fixed lag-1 Close-return ACF squared error",
+  "temporal_loss_coefficient": 0.7181833947591101,
+  "temporal_loss_training_target": 0.023851700198117835,
+  "torch_threads": 1
+}

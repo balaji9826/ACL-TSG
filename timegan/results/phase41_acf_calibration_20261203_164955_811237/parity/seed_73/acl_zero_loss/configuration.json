@@ -1,0 +1,49 @@
+{
+  "arm": "acl_zero_loss",
+  "baseline_git_commit": "49e011c3d49555bb1909f144fad03652ec79e08d",
+  "batch_size": 128,
+  "data_split_and_scaling": {
+    "acf_sequence_length": 8,
+    "acf_training_pairs": 1932,
+    "acf_training_rows_omitted": 3,
+    "acf_training_rows_used": 2576,
+    "acf_training_sequences": 322,
+    "acf_validation_pairs": 414,
+    "acf_validation_rows_omitted": 1,
+    "acf_validation_rows_used": 552,
+    "acf_validation_sequences": 69,
+    "csv": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+    "held_out_test_rows_read": 0,
+    "model_feature_order": [
+      "Open_Return",
+      "High_Return",
+      "Low_Return",
+      "Close_Return",
+      "Log_Volume"
+    ],
+    "rows_read": 3132,
+    "scaler": "MinMaxScaler(feature_range=(0, 1)) fitted on training return features only",
+    "source_feature_order": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume"
+    ],
+    "train_only_scaler_fit_rows": 2579,
+    "training_rows": 2579,
+    "training_windows": 2572,
+    "validation_rows": 553,
+    "validation_windows": 546,
+    "window_stride": 1
+  },
+  "device": "cpu",
+  "epochs": 1,
+  "hidden_dim": 4,
+  "logical_loss_weight": 0.0,
+  "num_layers": 2,
+  "seed": 73,
+  "sequence_length": 8,
+  "temporal_loss_weight": 0.0,
+  "torch_threads": 1
+}

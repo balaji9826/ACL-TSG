@@ -1,0 +1,189 @@
+{
+  "evaluation": "Saved TimeGAN baseline OHLCV feasibility repair",
+  "scope": "Rule validity only; no statistical or research-quality comparison.",
+  "stock_source_file": "data\\stock_data.csv",
+  "stock_source_sha256": "0204bf32559fc49308e19e9e5d6b1c152fa7421f81530893ff423b31a3887a60",
+  "stock_source_shape": [
+    3685,
+    5
+  ],
+  "stock_source_column_order": [
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Volume"
+  ],
+  "train_ratio_used_to_verify_scaler": 0.7,
+  "price_floor": 1e-12,
+  "runs": [
+    {
+      "source_run": "timegan_baseline_seed42_20261106_235043",
+      "source_generated_file": "results\\timegan_baseline_seed42_20261106_235043\\generated_data.npy",
+      "source_generated_sha256": "e2edb43972d42e8f7f010e69b8c7f6ad910189578283f6bef4b38526bce4fc6f",
+      "source_scaler_file": "results\\timegan_baseline_seed42_20261106_235043\\scaler_information.json",
+      "source_scaler_sha256": "c0104e81cf59437a07b0a8ffcb95a10755d431b04889bdfca6e78386ec33bca9",
+      "data_space_detected": "normalized",
+      "evaluation_units": "original stock units after inverse MinMax scaling",
+      "inverse_transform": "x_original = data_min + (x_normalized - range_min) * (data_max - data_min) / (range_max - range_min)",
+      "scaler_feature_range": [
+        0.0,
+        1.0
+      ],
+      "scaler_data_min": [
+        49.274517,
+        50.541279,
+        47.669952,
+        49.681866,
+        7900.0
+      ],
+      "scaler_data_max": [
+        609.436218,
+        610.469482,
+        605.362671,
+        606.142639,
+        82768100.0
+      ],
+      "feature_order": [
+        "Open",
+        "High",
+        "Low",
+        "Close",
+        "Volume"
+      ],
+      "source_feature_order_evidence": "stock_data.csv after dropping Adj_Close",
+      "price_floor": 1e-12,
+      "repair_operator": "acl_tsg.projection.repair_ohlcv",
+      "repair_is_minimum_distance_projection": false,
+      "raw_baseline": {
+        "generated_timepoints": 61344,
+        "invalid_rows": 43452,
+        "total_rule_violations": 56232,
+        "per_rule_violation_counts": {
+          "ohlcv:open_positive": 0,
+          "ohlcv:high_positive": 0,
+          "ohlcv:low_positive": 0,
+          "ohlcv:close_positive": 0,
+          "ohlcv:volume_nonnegative": 0,
+          "ohlcv:low_le_open": 7668,
+          "ohlcv:low_le_close": 38340,
+          "ohlcv:low_le_high": 2556,
+          "ohlcv:open_le_high": 0,
+          "ohlcv:close_le_high": 7668
+        }
+      },
+      "repaired": {
+        "generated_timepoints": 61344,
+        "invalid_rows": 0,
+        "total_rule_violations": 0,
+        "per_rule_violation_counts": {
+          "ohlcv:open_positive": 0,
+          "ohlcv:high_positive": 0,
+          "ohlcv:low_positive": 0,
+          "ohlcv:close_positive": 0,
+          "ohlcv:volume_nonnegative": 0,
+          "ohlcv:low_le_open": 0,
+          "ohlcv:low_le_close": 0,
+          "ohlcv:low_le_high": 0,
+          "ohlcv:open_le_high": 0,
+          "ohlcv:close_le_high": 0
+        }
+      },
+      "violations_removed_percent": 100.0,
+      "corrected_rows": 43452,
+      "corrected_values": 51120,
+      "corrected_values_by_feature": {
+        "open": 0,
+        "high": 7668,
+        "low": 43452,
+        "close": 0,
+        "volume": 0
+      },
+      "repaired_output_file": "timegan_baseline_seed42_20261106_235043_generated_repaired_original_units.npy"
+    },
+    {
+      "source_run": "timegan_baseline_seed42_20261107_012053",
+      "source_generated_file": "results\\timegan_baseline_seed42_20261107_012053\\generated_data.npy",
+      "source_generated_sha256": "e2edb43972d42e8f7f010e69b8c7f6ad910189578283f6bef4b38526bce4fc6f",
+      "source_scaler_file": "results\\timegan_baseline_seed42_20261107_012053\\scaler_information.json",
+      "source_scaler_sha256": "92845f7df764bbebdb6625a1e3527564460754d044205988f76a93ce2c2dc295",
+      "data_space_detected": "normalized",
+      "evaluation_units": "original stock units after inverse MinMax scaling",
+      "inverse_transform": "x_original = data_min + (x_normalized - range_min) * (data_max - data_min) / (range_max - range_min)",
+      "scaler_feature_range": [
+        0.0,
+        1.0
+      ],
+      "scaler_data_min": [
+        49.274517,
+        50.541279,
+        47.669952,
+        49.681866,
+        7900.0
+      ],
+      "scaler_data_max": [
+        609.436218,
+        610.469482,
+        605.362671,
+        606.142639,
+        82768100.0
+      ],
+      "feature_order": [
+        "Open",
+        "High",
+        "Low",
+        "Close",
+        "Volume"
+      ],
+      "source_feature_order_evidence": "stock_data.csv after dropping Adj_Close",
+      "price_floor": 1e-12,
+      "repair_operator": "acl_tsg.projection.repair_ohlcv",
+      "repair_is_minimum_distance_projection": false,
+      "raw_baseline": {
+        "generated_timepoints": 61344,
+        "invalid_rows": 43452,
+        "total_rule_violations": 56232,
+        "per_rule_violation_counts": {
+          "ohlcv:open_positive": 0,
+          "ohlcv:high_positive": 0,
+          "ohlcv:low_positive": 0,
+          "ohlcv:close_positive": 0,
+          "ohlcv:volume_nonnegative": 0,
+          "ohlcv:low_le_open": 7668,
+          "ohlcv:low_le_close": 38340,
+          "ohlcv:low_le_high": 2556,
+          "ohlcv:open_le_high": 0,
+          "ohlcv:close_le_high": 7668
+        }
+      },
+      "repaired": {
+        "generated_timepoints": 61344,
+        "invalid_rows": 0,
+        "total_rule_violations": 0,
+        "per_rule_violation_counts": {
+          "ohlcv:open_positive": 0,
+          "ohlcv:high_positive": 0,
+          "ohlcv:low_positive": 0,
+          "ohlcv:close_positive": 0,
+          "ohlcv:volume_nonnegative": 0,
+          "ohlcv:low_le_open": 0,
+          "ohlcv:low_le_close": 0,
+          "ohlcv:low_le_high": 0,
+          "ohlcv:open_le_high": 0,
+          "ohlcv:close_le_high": 0
+        }
+      },
+      "violations_removed_percent": 100.0,
+      "corrected_rows": 43452,
+      "corrected_values": 51120,
+      "corrected_values_by_feature": {
+        "open": 0,
+        "high": 7668,
+        "low": 43452,
+        "close": 0,
+        "volume": 0
+      },
+      "repaired_output_file": "timegan_baseline_seed42_20261107_012053_generated_repaired_original_units.npy"
+    }
+  ]
+}

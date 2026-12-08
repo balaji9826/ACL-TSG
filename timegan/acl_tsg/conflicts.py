@@ -12,7 +12,7 @@ from enum import Enum
 import math
 from typing import Iterable
 
-from .rules import Rule, RuleKind
+from .rules import OHLCV_FIELDS, OHLCV_ORDER_RULES, Rule, RuleKind
 
 
 class FeasibilityStatus(str, Enum):
@@ -71,12 +71,10 @@ class _Interval:
     upper: _Bound
 
 
-_FEATURES = ("open", "high", "low", "close", "volume")
-_RELATIONS = (
-    ("low", "open", "builtin:low_le_open"),
-    ("low", "close", "builtin:low_le_close"),
-    ("open", "high", "builtin:open_le_high"),
-    ("close", "high", "builtin:close_le_high"),
+_FEATURES = OHLCV_FIELDS
+_RELATIONS = tuple(
+    (left, right, f"builtin:{left}_le_{right}")
+    for left, right in OHLCV_ORDER_RULES
 )
 
 

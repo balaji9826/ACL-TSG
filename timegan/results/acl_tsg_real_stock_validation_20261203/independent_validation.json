@@ -1,0 +1,38 @@
+{
+  "baseline": {
+    "invalid_rows": 4368,
+    "per_rule_violations": {
+      "ohlcv:close_le_high": 0,
+      "ohlcv:close_positive": 0,
+      "ohlcv:high_positive": 0,
+      "ohlcv:low_le_close": 4368,
+      "ohlcv:low_le_high": 4368,
+      "ohlcv:low_le_open": 4368,
+      "ohlcv:low_positive": 0,
+      "ohlcv:open_le_high": 1092,
+      "ohlcv:open_positive": 0,
+      "ohlcv:volume_nonnegative": 0
+    },
+    "status": "fail",
+    "total_violations": 14196
+  },
+  "pipeline_counts_match": true,
+  "recomputed_feature_mae_matches_pipeline": false,
+  "repaired": {
+    "invalid_rows": 0,
+    "per_rule_violations": {
+      "ohlcv:close_le_high": 0,
+      "ohlcv:close_positive": 0,
+      "ohlcv:high_positive": 0,
+      "ohlcv:low_le_close": 0,
+      "ohlcv:low_le_high": 0,
+      "ohlcv:low_le_open": 0,
+      "ohlcv:low_positive": 0,
+      "ohlcv:open_le_high": 0,
+      "ohlcv:open_positive": 0,
+      "ohlcv:volume_nonnegative": 0
+    },
+    "status": "pass",
+    "total_violations": 0
+  }
+}

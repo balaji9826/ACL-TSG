@@ -1,0 +1,700 @@
+{
+  "correlation_difference_matrices": {
+    "baseline_minus_real_held_out": [
+      [
+        0.0,
+        -0.03252469622787635,
+        -1.947996199344376,
+        -0.033786235873791925,
+        0.9429438513657863
+      ],
+      [
+        -0.03252469622787646,
+        0.0,
+        -1.8339994271161166,
+        0.0033956318598190594,
+        0.8304362151890503
+      ],
+      [
+        -1.947996199344376,
+        -1.8339994271161166,
+        0.0,
+        -1.824413260574702,
+        -0.9746029598712679
+      ],
+      [
+        -0.033786235873791814,
+        0.0033956318598190594,
+        -1.824413260574702,
+        -1.1102230246251565e-16,
+        0.8585061882382327
+      ],
+      [
+        0.9429438513657862,
+        0.8304362151890504,
+        -0.9746029598712679,
+        0.8585061882382327,
+        -1.1102230246251565e-16
+      ]
+    ],
+    "repaired_minus_baseline": [
+      [
+        0.0,
+        0.017187174791650994,
+        1.9330650177620643,
+        0.0219735866428743,
+        -0.03596799302187992
+      ],
+      [
+        0.017187174791651105,
+        0.0,
+        1.8383402283129402,
+        8.747295232591767e-08,
+        -0.013331945741569484
+      ],
+      [
+        1.9330650177620643,
+        1.8383402283129398,
+        0.0,
+        1.8271597429512607,
+        1.851856807775858
+      ],
+      [
+        0.021973586642874077,
+        8.747295210387307e-08,
+        1.8271597429512607,
+        1.1102230246251565e-16,
+        -0.0046943709463470595
+      ],
+      [
+        -0.03596799302187981,
+        -0.013331945741569706,
+        1.851856807775858,
+        -0.0046943709463470595,
+        0.0
+      ]
+    ],
+    "repaired_minus_real_held_out": [
+      [
+        0.0,
+        -0.015337521436225354,
+        -0.014931181582311548,
+        -0.011812649230917627,
+        0.9069758583439064
+      ],
+      [
+        -0.015337521436225354,
+        0.0,
+        0.004340801196823341,
+        0.0033957193327713853,
+        0.8171042694474808
+      ],
+      [
+        -0.014931181582311659,
+        0.00434080119682323,
+        0.0,
+        0.002746482376558501,
+        0.8772538479045899
+      ],
+      [
+        -0.011812649230917738,
+        0.0033957193327711632,
+        0.002746482376558501,
+        0.0,
+        0.8538118172918856
+      ],
+      [
+        0.9069758583439064,
+        0.8171042694474807,
+        0.8772538479045899,
+        0.8538118172918856,
+        -1.1102230246251565e-16
+      ]
+    ]
+  },
+  "correlation_difference_summaries": {
+    "baseline_minus_real_held_out": {
+      "maximum_absolute_off_diagonal_difference": 1.947996199344376,
+      "mean_absolute_off_diagonal_difference": 0.9282604665661021
+    },
+    "repaired_minus_baseline": {
+      "maximum_absolute_off_diagonal_difference": 1.9330650177620643,
+      "mean_absolute_off_diagonal_difference": 0.7543576955419397
+    },
+    "repaired_minus_real_held_out": {
+      "maximum_absolute_off_diagonal_difference": 0.9069758583439064,
+      "mean_absolute_off_diagonal_difference": 0.350771014814347
+    }
+  },
+  "correlation_matrices": {
+    "baseline_generated": [
+      [
+        1.0,
+        0.9646564114626099,
+        -0.9519762792998535,
+        0.9591151518193365,
+        0.9661560798029111
+      ],
+      [
+        0.9646564114626099,
+        1.0,
+        -0.8385576915422359,
+        0.9997824492977518,
+        0.8760330952760291
+      ],
+      [
+        -0.9519762792998535,
+        -0.8385576915422358,
+        1.0,
+        -0.8271597429512607,
+        -0.9907475251479924
+      ],
+      [
+        0.9591151518193366,
+        0.999782449297752,
+        -0.8271597429512607,
+        0.9999999999999999,
+        0.8658036535742125
+      ],
+      [
+        0.966156079802911,
+        0.8760330952760292,
+        -0.9907475251479924,
+        0.8658036535742125,
+        0.9999999999999999
+      ]
+    ],
+    "real_held_out": [
+      [
+        1.0,
+        0.9971811076904863,
+        0.9960199200445223,
+        0.9929013876931284,
+        0.023212228437124796
+      ],
+      [
+        0.9971811076904864,
+        1.0,
+        0.9954417355738808,
+        0.9963868174379328,
+        0.04559688008697882
+      ],
+      [
+        0.9960199200445223,
+        0.9954417355738808,
+        1.0,
+        0.9972535176234415,
+        -0.016144565276724438
+      ],
+      [
+        0.9929013876931284,
+        0.9963868174379329,
+        0.9972535176234415,
+        1.0,
+        0.007297465335979814
+      ],
+      [
+        0.023212228437124796,
+        0.045596880086978826,
+        -0.016144565276724438,
+        0.007297465335979815,
+        1.0
+      ]
+    ],
+    "repaired_generated": [
+      [
+        1.0,
+        0.9818435862542609,
+        0.9810887384622108,
+        0.9810887384622108,
+        0.9301880867810312
+      ],
+      [
+        0.981843586254261,
+        1.0,
+        0.9997825367707042,
+        0.9997825367707042,
+        0.8627011495344596
+      ],
+      [
+        0.9810887384622107,
+        0.9997825367707041,
+        1.0,
+        1.0,
+        0.8611092826278655
+      ],
+      [
+        0.9810887384622107,
+        0.9997825367707041,
+        1.0,
+        1.0,
+        0.8611092826278655
+      ],
+      [
+        0.9301880867810312,
+        0.8627011495344595,
+        0.8611092826278655,
+        0.8611092826278655,
+        0.9999999999999999
+      ]
+    ]
+  },
+  "evaluation": "Preliminary one-epoch statistical-fidelity comparison of real held-out, baseline-generated, and repaired-generated stock data",
+  "experiment": {
+    "baseline_csv_byte_identical_to_repeat": true,
+    "batch_size": 128,
+    "device": "cpu",
+    "epochs": 1,
+    "execution_time_seconds": 3.8939735000021756,
+    "hidden_dim": 4,
+    "repaired_csv_byte_identical_to_repeat": true,
+    "repeat_execution_time_seconds": 5.951574699953198,
+    "seed": 42,
+    "sequence_length": 8
+  },
+  "experiment_label": "PRELIMINARY ONE-EPOCH EVALUATION",
+  "feature_order": [
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Volume"
+  ],
+  "features": {
+    "Close": {
+      "distribution_distances": {
+        "baseline_vs_repaired": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_source_units": 96.20634674362013
+        },
+        "real_vs_baseline": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_divided_by_real_test_std": 4.065908655792197,
+          "wasserstein_1_source_units": 467.21662237202423
+        },
+        "real_vs_repaired": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_divided_by_real_test_std": 3.22868198354516,
+          "wasserstein_1_source_units": 371.01027562840414
+        }
+      },
+      "repaired_marginal_wasserstein_direction_vs_baseline": "closer",
+      "statistics": {
+        "baseline_generated": {
+          "maximum": 626.0870552004625,
+          "mean": 570.624614680417,
+          "minimum": 546.4201064856775,
+          "standard_deviation_population_ddof_0": 25.633608298365683
+        },
+        "real_held_out": {
+          "maximum": 1268.329956,
+          "mean": 1037.8412370524413,
+          "minimum": 795.695007,
+          "standard_deviation_population_ddof_0": 114.91075228816037
+        },
+        "repaired_generated": {
+          "maximum": 690.0387669091062,
+          "mean": 666.8309614240371,
+          "minimum": 656.9479856742487,
+          "standard_deviation_population_ddof_0": 10.777196887560864
+        }
+      }
+    },
+    "High": {
+      "distribution_distances": {
+        "baseline_vs_repaired": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 0.24977106227106227,
+          "wasserstein_1_source_units": 0.8088304624406771
+        },
+        "real_vs_baseline": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_divided_by_real_test_std": 3.0728753977275387,
+          "wasserstein_1_source_units": 358.9617355566927
+        },
+        "real_vs_repaired": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_divided_by_real_test_std": 3.0659514418214524,
+          "wasserstein_1_source_units": 358.152905094252
+        }
+      },
+      "repaired_marginal_wasserstein_direction_vs_baseline": "closer",
+      "statistics": {
+        "baseline_generated": {
+          "maximum": 755.1246709053448,
+          "mean": 687.8191030852603,
+          "minimum": 657.2276461975131,
+          "standard_deviation_population_ddof_0": 31.510066589103456
+        },
+        "real_held_out": {
+          "maximum": 1273.890015,
+          "mean": 1046.780838641953,
+          "minimum": 801.190002,
+          "standard_deviation_population_ddof_0": 116.81623531567635
+        },
+        "repaired_generated": {
+          "maximum": 755.1246709053448,
+          "mean": 688.627933547701,
+          "minimum": 660.6290165560614,
+          "standard_deviation_population_ddof_0": 30.796396225621994
+        }
+      }
+    },
+    "Low": {
+      "distribution_distances": {
+        "baseline_vs_repaired": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_source_units": 97.14337482101126
+        },
+        "real_vs_baseline": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_divided_by_real_test_std": 2.337599190235205,
+          "wasserstein_1_source_units": 264.16687273686847
+        },
+        "real_vs_repaired": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_divided_by_real_test_std": 3.197215961882811,
+          "wasserstein_1_source_units": 361.31024755787973
+        }
+      },
+      "repaired_marginal_wasserstein_direction_vs_baseline": "farther",
+      "statistics": {
+        "baseline_generated": {
+          "maximum": 767.4785355205892,
+          "mean": 763.9743362450484,
+          "minimum": 760.3415505885523,
+          "standard_deviation_population_ddof_0": 2.489310838022041
+        },
+        "real_held_out": {
+          "maximum": 1249.02002,
+          "mean": 1028.1412089819169,
+          "minimum": 790.52002,
+          "standard_deviation_population_ddof_0": 113.00777046825058
+        },
+        "repaired_generated": {
+          "maximum": 690.0387669091062,
+          "mean": 666.8309614240371,
+          "minimum": 656.9479856742487,
+          "standard_deviation_population_ddof_0": 10.777196887560864
+        }
+      }
+    },
+    "Open": {
+      "distribution_distances": {
+        "baseline_vs_repaired": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 0.25,
+          "wasserstein_1_source_units": 1.745858539831902
+        },
+        "real_vs_baseline": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_divided_by_real_test_std": 3.1801202875596193,
+          "wasserstein_1_source_units": 365.7069845534916
+        },
+        "real_vs_repaired": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_divided_by_real_test_std": 3.179005504814579,
+          "wasserstein_1_source_units": 365.5787869385411
+        }
+      },
+      "repaired_marginal_wasserstein_direction_vs_baseline": "closer",
+      "statistics": {
+        "baseline_generated": {
+          "maximum": 682.5468838108005,
+          "mean": 671.7710332982263,
+          "minimum": 664.0294480515852,
+          "standard_deviation_population_ddof_0": 6.461468173455725
+        },
+        "real_held_out": {
+          "maximum": 1271.0,
+          "mean": 1037.4780178517178,
+          "minimum": 793.799988,
+          "standard_deviation_population_ddof_0": 114.99784646011932
+        },
+        "repaired_generated": {
+          "maximum": 690.0387669091062,
+          "mean": 671.8992309131767,
+          "minimum": 660.6290165560614,
+          "standard_deviation_population_ddof_0": 9.079095106725276
+        }
+      }
+    },
+    "Volume": {
+      "distribution_distances": {
+        "baseline_vs_repaired": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 0.0,
+          "wasserstein_1_source_units": 0.0
+        },
+        "real_vs_baseline": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_divided_by_real_test_std": 13.831544219389452,
+          "wasserstein_1_source_units": 9330363.083429804
+        },
+        "real_vs_repaired": {
+          "kolmogorov_smirnov_d_statistic_descriptive_only": 1.0,
+          "wasserstein_1_divided_by_real_test_std": 13.831544219389452,
+          "wasserstein_1_source_units": 9330363.083429804
+        }
+      },
+      "repaired_marginal_wasserstein_direction_vs_baseline": "unchanged",
+      "statistics": {
+        "baseline_generated": {
+          "maximum": 10979141.062498095,
+          "mean": 10923173.571675738,
+          "minimum": 10855941.709923746,
+          "standard_deviation_population_ddof_0": 44931.71802273783
+        },
+        "real_held_out": {
+          "maximum": 5167700.0,
+          "mean": 1592810.4882459312,
+          "minimum": 537000.0,
+          "standard_deviation_population_ddof_0": 674571.3230161413
+        },
+        "repaired_generated": {
+          "maximum": 10979141.062498095,
+          "mean": 10923173.571675738,
+          "minimum": 10855941.709923746,
+          "standard_deviation_population_ddof_0": 44931.71802273783
+        }
+      }
+    }
+  },
+  "interpretation": {
+    "feasibility_is_not_fidelity": "Zero repaired OHLCV violations establish feasibility only; they do not establish distributional or temporal fidelity.",
+    "preliminary_scope": "This is a single one-epoch experiment. Per-feature distances can move in different directions; no overall improvement, superiority, or generalization claim is made.",
+    "sample_dependence": "Generated observations are grouped in sequences and held-out real observations are chronological; reported metrics are descriptive and no significance testing is claimed."
+  },
+  "method": {
+    "chronology_note": "Input CSV row order defines chronology; the stock CSV has no explicit date column.",
+    "comparison_type": "Empirical distribution and statistical-property comparison; no row-by-row prediction error",
+    "correlation": "Contemporaneous Pearson correlation across features",
+    "correlation_difference_sign": "left dataset minus right dataset",
+    "distribution_metrics": "Empirical Wasserstein-1 in source units and descriptive two-sample KS D statistic; no p-values or inferential claims",
+    "feature_order": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume"
+    ],
+    "real_reference": "Chronological held-out segment selected by the saved Stage 4 split; no fitting or scaling on held-out data",
+    "temporal_autocorrelation": "Pearson correlation of adjacent feature levels; generated pairs pooled within each sequence, excluding sequence boundaries",
+    "units": "Original stock CSV units. Generated data are read after the saved train-only scaler inverse transform."
+  },
+  "repair_impact": {
+    "changed_rows": 4368,
+    "changed_values": 12558,
+    "feature_mae": {
+      "Close": 96.20634674362006,
+      "High": 0.8088304624406772,
+      "Low": 97.14337482101128,
+      "Open": 1.7458585398319015,
+      "Volume": 0.0
+    },
+    "low_feature_mae_source_units": 97.14337482101128,
+    "percentage_violations_removed": 100.0
+  },
+  "rule_violations": {
+    "baseline_generated": {
+      "invalid_rows": 4368,
+      "per_rule": {
+        "ohlcv:close_le_high": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:close_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:high_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:low_le_close": {
+          "violation_rate": 1.0,
+          "violations": 4368
+        },
+        "ohlcv:low_le_high": {
+          "violation_rate": 1.0,
+          "violations": 4368
+        },
+        "ohlcv:low_le_open": {
+          "violation_rate": 1.0,
+          "violations": 4368
+        },
+        "ohlcv:low_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:open_le_high": {
+          "violation_rate": 0.375,
+          "violations": 1638
+        },
+        "ohlcv:open_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:volume_nonnegative": {
+          "violation_rate": 0.0,
+          "violations": 0
+        }
+      },
+      "rows": 4368,
+      "status": "fail",
+      "total_rule_violations": 14742
+    },
+    "real_held_out": {
+      "invalid_rows": 0,
+      "per_rule": {
+        "ohlcv:close_le_high": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:close_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:high_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:low_le_close": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:low_le_high": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:low_le_open": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:low_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:open_le_high": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:open_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:volume_nonnegative": {
+          "violation_rate": 0.0,
+          "violations": 0
+        }
+      },
+      "rows": 553,
+      "status": "pass",
+      "total_rule_violations": 0
+    },
+    "repaired_generated": {
+      "invalid_rows": 0,
+      "per_rule": {
+        "ohlcv:close_le_high": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:close_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:high_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:low_le_close": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:low_le_high": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:low_le_open": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:low_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:open_le_high": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:open_positive": {
+          "violation_rate": 0.0,
+          "violations": 0
+        },
+        "ohlcv:volume_nonnegative": {
+          "violation_rate": 0.0,
+          "violations": 0
+        }
+      },
+      "rows": 4368,
+      "status": "pass",
+      "total_rule_violations": 0
+    }
+  },
+  "sample_sizes": {
+    "baseline_generated_timepoints": 4368,
+    "generated_sequences": 546,
+    "real_held_out_rows": 553,
+    "real_source_rows": 3685,
+    "repaired_generated_timepoints": 4368,
+    "sequence_length": 8,
+    "train_rows_excluded_from_real_reference": 2579,
+    "validation_rows_excluded_from_real_reference": 553
+  },
+  "software_versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "python": "3.11.9",
+    "scipy": "1.17.1"
+  },
+  "source_experiment_directory": "results/acl_tsg_reversed_eval_20261203",
+  "source_files": {
+    "baseline_generated_csv": "results/acl_tsg_reversed_eval_20261203/run_seed42_first/baseline_generated.csv",
+    "baseline_generated_csv_sha256": "84a863d282db2ed70ee979b404768b273e49b88147584a2467f849479822bec6",
+    "real_stock_csv": "data/stock_data.csv",
+    "real_stock_csv_sha256": "0204bf32559fc49308e19e9e5d6b1c152fa7421f81530893ff423b31a3887a60",
+    "repaired_generated_csv": "results/acl_tsg_reversed_eval_20261203/run_seed42_first/repaired_generated.csv",
+    "repaired_generated_csv_sha256": "6ee9d6c96cecec7ccaba6336d1c137d98024139d54351390971ff915e49ff29a",
+    "repeat_baseline_generated_csv": "results/acl_tsg_reversed_eval_20261203/run_seed42_repeat/baseline_generated.csv",
+    "repeat_repaired_generated_csv": "results/acl_tsg_reversed_eval_20261203/run_seed42_repeat/repaired_generated.csv"
+  },
+  "temporal_autocorrelation_lag_1": {
+    "Close": {
+      "baseline_generated": 0.9992831309018736,
+      "real_held_out": 0.9910461265337001,
+      "repaired_generated": 0.9996139619138948,
+      "repaired_minus_baseline": 0.00033083101202124876
+    },
+    "High": {
+      "baseline_generated": 0.9993155122552875,
+      "real_held_out": 0.9939929803793369,
+      "repaired_generated": 0.999805276417361,
+      "repaired_minus_baseline": 0.0004897641620735804
+    },
+    "Low": {
+      "baseline_generated": 0.9352945609931232,
+      "real_held_out": 0.9919227789042636,
+      "repaired_generated": 0.9996139619138948,
+      "repaired_minus_baseline": 0.0643194009207716
+    },
+    "Open": {
+      "baseline_generated": 0.9902903950299908,
+      "real_held_out": 0.9897006557576588,
+      "repaired_generated": 0.9874848049980361,
+      "repaired_minus_baseline": -0.0028055900319546856
+    },
+    "Volume": {
+      "baseline_generated": 0.9855475031335916,
+      "real_held_out": 0.5290986770738041,
+      "repaired_generated": 0.9855475031335916,
+      "repaired_minus_baseline": 0.0
+    }
+  }
+}

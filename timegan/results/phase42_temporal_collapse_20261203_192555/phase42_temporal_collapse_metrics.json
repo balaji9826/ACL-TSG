@@ -1,0 +1,109 @@
+{
+  "title": "ACL-TSG Phase 4.2 — Temporal Collapse Diagnosis",
+  "scope": {
+    "read_only": true,
+    "training_performed": false,
+    "held_out_test_rows_read": 0,
+    "source_rows_read": 3132,
+    "training_rows": 2579,
+    "validation_rows": 553,
+    "existing_outputs_overwritten": false
+  },
+  "sequence_protocol": {
+    "sequence_length": 8,
+    "generated_sequences_per_run": 546,
+    "returns_per_sequence": 7,
+    "real_training_nonoverlap_sequences": 322,
+    "real_validation_nonoverlap_sequences": 69,
+    "standardization": "Training-only mean and population standard deviation of real training OHLCV transition features",
+    "distance_vector_dimension": 35,
+    "near_duplicate_threshold_rms_training_sd": 0.01,
+    "no_cross_sequence_transition_pairs": true,
+    "acf_lags": [1, 2, 3, 4, 5]
+  },
+  "real_references": {
+    "training": {
+      "pairwise_mean_rms_training_sd": 1.2924318764,
+      "flattened_sequence_covariance_effective_rank": 16.8538013155,
+      "top_covariance_component_share": 0.1430932163,
+      "mean_within_sequence_close_return_sd_training_sd": 0.7872344420,
+      "mean_within_sequence_time_covariance_rank": 2.0837334789,
+      "close_return_acf_lag_1_to_5": [0.0238517002, -0.0032120777, -0.0484935232, 0.0361502342, 0.0368551646],
+      "mean_close_rolling_volatility_training_sd": 0.7361158064
+    },
+    "validation": {
+      "pairwise_mean_rms_training_sd": 1.0224267085,
+      "flattened_sequence_covariance_effective_rank": 12.5059764597,
+      "top_covariance_component_share": 0.2248970924,
+      "mean_within_sequence_close_return_sd_training_sd": 0.5763453052,
+      "mean_within_sequence_time_covariance_rank": 2.1157954715,
+      "close_return_acf_lag_1_to_5": [0.1244439562, 0.0192778504, -0.0368775794, 0.0900507641, 0.0584300117],
+      "mean_close_rolling_volatility_training_sd": 0.5429013410
+    }
+  },
+  "phase41_arms": {
+    "original_baseline": {
+      "coefficient": 0.0,
+      "seed_metrics": {
+        "17": {"pairwise_mean_rms_training_sd": 0.0697454972, "covariance_effective_rank": 1.2890904542, "top_component_share": 0.9445278432, "nearest_neighbor_fraction_below_0.01": 0.9725274725, "exact_unique_sequences": 546, "mean_within_close_return_sd_training_sd": 0.0527990108, "within_time_covariance_rank": 1.12268, "close_return_acf_lag_1_to_5": [0.9612655376, 0.8674020571, 0.7771645416, 0.7193122527, 0.7175070205], "mean_rolling_volatility_training_sd": 0.0351956742},
+        "42": {"pairwise_mean_rms_training_sd": 0.0109283797, "covariance_effective_rank": 1.3305954869, "top_component_share": 0.9355042518, "nearest_neighbor_fraction_below_0.01": 1.0, "exact_unique_sequences": 546, "mean_within_close_return_sd_training_sd": 0.0137298697, "within_time_covariance_rank": 1.27059, "close_return_acf_lag_1_to_5": [0.9654357192, 0.9338935660, 0.8752550035, 0.8129870329, 0.8464248858], "mean_rolling_volatility_training_sd": 0.0103735602},
+        "73": {"pairwise_mean_rms_training_sd": 0.0063273706, "covariance_effective_rank": 1.8861746341, "top_component_share": 0.8302135215, "nearest_neighbor_fraction_below_0.01": 1.0, "exact_unique_sequences": 546, "mean_within_close_return_sd_training_sd": 0.0016309791, "within_time_covariance_rank": 1.00116, "close_return_acf_lag_1_to_5": [0.7262749406, 0.6600117686, 0.5914839786, 0.5232927728, 0.4637643252], "mean_rolling_volatility_training_sd": 0.0007259822}
+      },
+      "three_seed_means": {"pairwise_mean_rms_training_sd": 0.0290004158, "covariance_effective_rank": 1.5019535251, "within_close_return_sd_training_sd": 0.0227199532, "within_time_covariance_rank": 1.131476, "acf1": 0.8843253991, "mean_rolling_volatility_training_sd": 0.0154317382, "validation_acf1_error": 0.7598814430, "return_wasserstein_mean": 0.0510313322, "close_volatility_wasserstein": 0.0109288912, "return_correlation_difference": 0.5365378039, "tstr_normalized_rmse": 2.7570909862}
+    },
+    "acf_coefficient_0.718183": {
+      "coefficient": 0.7181833948,
+      "seed_metrics": {
+        "17": {"pairwise_mean_rms_training_sd": 0.0706063519, "covariance_effective_rank": 1.2931447697, "top_component_share": 0.9435424568, "nearest_neighbor_fraction_below_0.01": 0.9816849817, "exact_unique_sequences": 546, "mean_within_close_return_sd_training_sd": 0.0525038734, "within_time_covariance_rank": 1.12236, "close_return_acf_lag_1_to_5": [0.9605079993, 0.8655239560, 0.7747346992, 0.7165170482, 0.7142254741], "mean_rolling_volatility_training_sd": 0.0350229162},
+        "42": {"pairwise_mean_rms_training_sd": 0.0105756076, "covariance_effective_rank": 1.3523803116, "top_component_share": 0.9309805623, "nearest_neighbor_fraction_below_0.01": 1.0, "exact_unique_sequences": 546, "mean_within_close_return_sd_training_sd": 0.0136217590, "within_time_covariance_rank": 1.26799, "close_return_acf_lag_1_to_5": [0.9646593601, 0.9334685073, 0.8758534881, 0.8126261396, 0.8400336959], "mean_rolling_volatility_training_sd": 0.0102982066},
+        "73": {"pairwise_mean_rms_training_sd": 0.0061462619, "covariance_effective_rank": 1.8564087418, "top_component_share": 0.8454239060, "nearest_neighbor_fraction_below_0.01": 1.0, "exact_unique_sequences": 546, "mean_within_close_return_sd_training_sd": 0.0016240475, "within_time_covariance_rank": 1.00148, "close_return_acf_lag_1_to_5": [0.7396628493, 0.6664096921, 0.5897518297, 0.5104605521, 0.4371118908], "mean_rolling_volatility_training_sd": 0.0007442398}
+      },
+      "three_seed_means": {"pairwise_mean_rms_training_sd": 0.0291090738, "covariance_effective_rank": 1.5006446077, "within_close_return_sd_training_sd": 0.0225832266, "within_time_covariance_rank": 1.13061, "acf1": 0.8882767363, "mean_rolling_volatility_training_sd": 0.0153551207, "validation_acf1_error": 0.7638327801, "return_wasserstein_mean": 0.0510476596, "close_volatility_wasserstein": 0.0109304541, "return_correlation_difference": 0.5332369704, "tstr_normalized_rmse": 3.5134879355}
+    },
+    "acf_coefficient_7.181834": {
+      "coefficient": 7.1818339476,
+      "seed_metrics": {
+        "17": {"pairwise_mean_rms_training_sd": 0.0699337437, "covariance_effective_rank": 1.8913502235, "top_component_share": 0.8135692022, "nearest_neighbor_fraction_below_0.01": 0.9908424910, "exact_unique_sequences": 546, "mean_within_close_return_sd_training_sd": 0.0431428310, "within_time_covariance_rank": 1.12761, "close_return_acf_lag_1_to_5": [0.8957735130, 0.6773174024, 0.5019309064, 0.4079128048, 0.3997972563], "mean_rolling_volatility_training_sd": 0.0307931162},
+        "42": {"pairwise_mean_rms_training_sd": 0.0082024454, "covariance_effective_rank": 1.4082519618, "top_component_share": 0.9189315718, "nearest_neighbor_fraction_below_0.01": 1.0, "exact_unique_sequences": 546, "mean_within_close_return_sd_training_sd": 0.0136588033, "within_time_covariance_rank": 1.26927, "close_return_acf_lag_1_to_5": [0.9635107309, 0.9327887477, 0.8720929090, 0.7797931033, 0.8003719867], "mean_rolling_volatility_training_sd": 0.0103180601},
+        "73": {"pairwise_mean_rms_training_sd": 0.0018341372, "covariance_effective_rank": 1.4692994221, "top_component_share": 0.9091035048, "nearest_neighbor_fraction_below_0.01": 1.0, "exact_unique_sequences": 546, "mean_within_close_return_sd_training_sd": 0.0015803897, "within_time_covariance_rank": 1.00131, "close_return_acf_lag_1_to_5": [0.1263247906, -0.0776015895, -0.1814845320, -0.2167117880, -0.1869074162], "mean_rolling_volatility_training_sd": 0.0007805028}
+      },
+      "three_seed_means": {"pairwise_mean_rms_training_sd": 0.0266567754, "covariance_effective_rank": 1.5896338691, "within_close_return_sd_training_sd": 0.0194606747, "within_time_covariance_rank": 1.13273, "acf1": 0.6618696782, "mean_rolling_volatility_training_sd": 0.0139647464, "validation_acf1_error": 0.5374257220, "return_wasserstein_mean": 0.0511995189, "close_volatility_wasserstein": 0.0109588344, "return_correlation_difference": 0.6367688390, "tstr_normalized_rmse": 4.4148512826}
+    }
+  },
+  "training_stage_observations": {
+    "phase41_epochs_per_phase": 10,
+    "phase41_train_phases": ["embedding/recovery pretraining", "supervisor pretraining", "joint training"],
+    "phase41_baseline_embedding_loss_first_last_ranges": {"first": [1.5709418683, 2.0362000692], "last": [0.6853640846, 0.8193223760]},
+    "phase41_baseline_supervisor_loss_first_last_ranges": {"first": [0.0319521616, 0.0841624715], "last": [0.0030397353, 0.0213720125]},
+    "phase41_high_acf_gradient_component_to_total_ratio_mean_by_seed": {"17": 0.3956407872, "42": 0.7182159563, "73": 1.0660587721},
+    "phase41_mean_first_last_joint_losses_and_acf_over_seeds": {
+      "original_baseline": {"generator": [33.3110526857, 24.6715875050], "joint_embedder": [0.7035196580, 0.6455530605], "discriminator": [1.9256146881, 1.8009354898], "training_acf_estimate": [0.9872905902, 0.8230504371], "acf_squared_error_component_measured_unweighted": [0.9283085304, 0.6746123361]},
+      "acf_coefficient_0.718183": {"generator": [33.9768719483, 25.1052937191], "joint_embedder": [0.7035194853, 0.6455530477], "discriminator": [1.9256380096, 1.8115804385], "training_acf_estimate": [0.9872905536, 0.8327170762], "acf_squared_error_component": [0.9283084577, 0.6841458056]},
+      "acf_coefficient_7.181834": {"generator": [39.9774210936, 29.0154226898], "joint_embedder": [0.7035195884, 0.6455531224], "discriminator": [1.9255951246, 1.8215782775], "training_acf_estimate": [0.9872829742, 0.6872963321], "acf_squared_error_component": [0.9282940564, 0.5577252743]}
+    },
+    "intermediate_stage_checkpoints": false,
+    "per_epoch_diversity_series_saved": false,
+    "latent_activation_traces_saved": false,
+    "phase35": {"runs": 12, "epochs": 1, "soft_rules": [], "selected_logical_weights": {"17": 0.0, "42": 0.0, "73": 0.0}, "active_logical_steps": 0, "raw_ohlcv_violations": 0}
+  },
+  "phase2_prior_context": {
+    "configuration": {"seed": 42, "epochs": 5, "hidden_dim": 8, "batch_size": 32, "recovery": "linear", "scaler": "StandardScaler"},
+    "saved_cross_sequence_covariance_effective_rank": {"real_training": 18.7306385749, "synthetic_baseline": 4.1052001158, "synthetic_repaired": 4.0927504939},
+    "interpretation": "Prior seed-42 study also had lower synthetic cross-sequence covariance diversity; different overlapping-window and preprocessing protocol makes the numeric comparison contextual."
+  },
+  "architecture_findings": {
+    "generator_noise": "fresh uniform noise at each sequence position",
+    "supervisor": "one-layer GRU for num_layers=2, predicts next latent state",
+    "recovery": "two-layer GRU with sigmoid output in Phase 4.1",
+    "discriminator": "unidirectional GRU with per-position logits",
+    "generator_loss": "adversarial + latent supervision + per-time batch mean/std matching + optional fixed ACF error",
+    "full_sequence_covariance_or_entropy_loss": false,
+    "scaled_price_return_output_range_observed": [0.322, 0.445],
+    "price_return_sigmoid_boundary_fraction_within_0_01": 0.0,
+    "causal_stage_identified": false
+  },
+  "decision": {
+    "further_acf_regularization": "NO-GO",
+    "reason": "The baseline has broader near-deterministic output collapse. The high coefficient is seed-sensitive and does not restore within- or cross-sequence diversity while worsening correlation and TSTR guardrails."
+  }
+}

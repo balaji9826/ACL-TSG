@@ -1,0 +1,466 @@
+{
+  "configured_soft_rules": {
+    "affects_training_or_repair": false,
+    "baseline_evaluations": {},
+    "conflict_status": "sat",
+    "note": "Soft rules are evaluated only; adaptive logical training is not implemented.",
+    "repaired_evaluations": {},
+    "resolution_recommendations": [],
+    "soft_tradeoffs": []
+  },
+  "execution_time_seconds": 29.284432099899277,
+  "feature_order": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "features": {
+    "close": {
+      "baseline": {
+        "maximum": 708.4359080294807,
+        "mean": 283.0048632811535,
+        "minimum": 47.08654323380292,
+        "standard_deviation_population_ddof_0": 124.21503441771083
+      },
+      "mean_absolute_change": 0.01785160036053956,
+      "percentage_values_changed": 7.28021978021978,
+      "repaired": {
+        "maximum": 708.4359080294807,
+        "mean": 283.02266697464233,
+        "minimum": 47.090070876207164,
+        "standard_deviation_population_ddof_0": 124.22184424861256
+      },
+      "values_changed": 318,
+      "values_total": 4368
+    },
+    "high": {
+      "baseline": {
+        "maximum": 718.1882185834982,
+        "mean": 286.16268353682176,
+        "minimum": 47.82515826978317,
+        "standard_deviation_population_ddof_0": 125.59598525241141
+      },
+      "mean_absolute_change": 0.018275862574385304,
+      "percentage_values_changed": 7.715201465201465,
+      "repaired": {
+        "maximum": 718.1882185834982,
+        "mean": 286.18095939939616,
+        "minimum": 47.84247932564284,
+        "standard_deviation_population_ddof_0": 125.60242465464721
+      },
+      "values_changed": 337,
+      "values_total": 4368
+    },
+    "low": {
+      "baseline": {
+        "maximum": 692.1635379713028,
+        "mean": 279.86080840620883,
+        "minimum": 47.09359851861141,
+        "standard_deviation_population_ddof_0": 122.75303090196635
+      },
+      "mean_absolute_change": 0.01782764692465318,
+      "percentage_values_changed": 7.257326007326007,
+      "repaired": {
+        "maximum": 692.1635379713028,
+        "mean": 279.84298075928416,
+        "minimum": 47.090070876207164,
+        "standard_deviation_population_ddof_0": 122.74555913559503
+      },
+      "values_changed": 317,
+      "values_total": 4368
+    },
+    "open": {
+      "baseline": {
+        "maximum": 700.3521915321727,
+        "mean": 283.10790027716206,
+        "minimum": 47.85980038150252,
+        "standard_deviation_population_ddof_0": 124.16842680816887
+      },
+      "mean_absolute_change": 0.018251909138499025,
+      "percentage_values_changed": 7.6923076923076925,
+      "repaired": {
+        "maximum": 700.3521915321727,
+        "mean": 283.0896483680235,
+        "minimum": 47.84247932564284,
+        "standard_deviation_population_ddof_0": 124.16145014630378
+      },
+      "values_changed": 336,
+      "values_total": 4368
+    },
+    "volume": {
+      "baseline": {
+        "maximum": 38203084.68592082,
+        "mean": 9398771.819439102,
+        "minimum": 1244633.7879859656,
+        "standard_deviation_population_ddof_0": 6299201.287816945
+      },
+      "mean_absolute_change": 0.0,
+      "percentage_values_changed": 0.0,
+      "repaired": {
+        "maximum": 38203084.68592082,
+        "mean": 9398771.819439102,
+        "minimum": 1244633.7879859656,
+        "standard_deviation_population_ddof_0": 6299201.287816945
+      },
+      "values_changed": 0,
+      "values_total": 4368
+    }
+  },
+  "fidelity_warning": "Passing supported OHLCV rules establishes feasibility only; it does not prove statistical, temporal, predictive, or privacy fidelity.",
+  "generated_sequences": 546,
+  "generated_timepoints": 4368,
+  "output_files": [
+    "baseline_generated.csv",
+    "repaired_generated.csv",
+    "configuration.json",
+    "scaler_information.json",
+    "comparison_report.json"
+  ],
+  "pipeline": "ACL-TSG return-feature TimeGAN baseline plus OHLCV repair",
+  "repair_impact": {
+    "changed_rows": 360,
+    "changed_values": 1308,
+    "corrected_values_by_feature": {
+      "close": 318,
+      "high": 337,
+      "low": 317,
+      "open": 336,
+      "volume": 0
+    },
+    "percentage_values_changed": 5.989010989010989,
+    "percentage_violations_removed": 100.0,
+    "values_total": 21840,
+    "violations_removed": 654
+  },
+  "rule_counts_baseline": {
+    "invalid_row_count": 360,
+    "per_rule": {
+      "ohlcv:close_le_high": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 3.6425010137995555e-06,
+        "invalid_count": 0,
+        "maximum": 0.0007955222214138237,
+        "mean": 1.8212505068997795e-07,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 1,
+        "violation_rate": 0.00022893772893772894
+      },
+      "ohlcv:close_positive": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:high_positive": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:low_le_close": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0025621853969169175,
+        "invalid_count": 0,
+        "maximum": 0.012335289367151656,
+        "mean": 0.00013688268659911985,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0007926644201393937,
+        "p99": 0.003805439344158057,
+        "tolerance": 0.0,
+        "violation_count": 317,
+        "violation_rate": 0.07257326007326008
+      },
+      "ohlcv:low_le_high": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:low_le_open": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:low_positive": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:open_le_high": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0025418789311764003,
+        "invalid_count": 0,
+        "maximum": 0.010645697584552897,
+        "mean": 0.00013873014154265698,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0008747094016194989,
+        "p99": 0.003699155661919316,
+        "tolerance": 0.0,
+        "violation_count": 336,
+        "violation_rate": 0.07692307692307693
+      },
+      "ohlcv:open_positive": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:volume_nonnegative": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      }
+    },
+    "row_count": 4368,
+    "status": "fail",
+    "total_rule_violations": 654
+  },
+  "rule_counts_repaired": {
+    "invalid_row_count": 0,
+    "per_rule": {
+      "ohlcv:close_le_high": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:close_positive": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:high_positive": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:low_le_close": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:low_le_high": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:low_le_open": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:low_positive": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:open_le_high": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:open_positive": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      },
+      "ohlcv:volume_nonnegative": {
+        "alpha": 0.95,
+        "count": 4368,
+        "cvar": 0.0,
+        "invalid_count": 0,
+        "maximum": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "tolerance": 0.0,
+        "violation_count": 0,
+        "violation_rate": 0.0
+      }
+    },
+    "row_count": 4368,
+    "status": "pass",
+    "total_rule_violations": 0
+  },
+  "sequence_length": 8,
+  "source_csv": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+  "source_csv_sha256": "0204bf32559fc49308e19e9e5d6b1c152fa7421f81530893ff423b31a3887a60",
+  "split": {
+    "method": "source-row chronological split before windowing; source direction unverified",
+    "test_rows": 553,
+    "test_windows_and_generated_sequences": 546,
+    "training_rows": 2579,
+    "training_windows": 2572,
+    "validation_rows": 553,
+    "validation_windows": 546
+  },
+  "training_time_seconds": 26.886381899937987
+}

@@ -1,10 +1,55 @@
+# Virtual environments
 .venv/
+.venv*/
+venv/
+env/
+
+# Python caches & bytecode
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# Secrets & environment config
 .env
 .env.local
+
+# Frontend / Node dependencies
 node_modules/
+
+# Runtime storage & SQLite database files
 storage/uploads/
 storage/experiments/
+storage/*.db
+storage/*.db-wal
+storage/*.db-shm
+
+# Logs, backups, IDE/agent runtime files, and review archives
 *.log
+*.backup
+*.bak
+*.tmp
+.github/modernize/
 timegan_backup/
+ACL-TSG-Review.zip
+
+# Heavy binary checkpoints, raw tensor arrays, and multi-MB diagnostic traces in results
+timegan/results/**/*.pt
+timegan/results/**/*.pth
+timegan/results/**/*.npy
+timegan/results/**/*.npz
+timegan/results/**/*.txt
+timegan/results/**/batches/
+timegan/results/**/checkpoints/
+timegan/results/**/gradients/
+timegan/results/**/noise/
+timegan/results/**/metrics/
+timegan/results/**/samples/
+timegan/results/**/training_diagnostics.json
+timegan/results/**/phase45_detailed_report.json
+timegan/results/**/phase46_latent_noise_diagnosis.json
+timegan/results/**/baseline_generated.csv
+timegan/results/**/repaired_generated.csv
+timegan/results/**/acl_generated.csv
+timegan/results/**/acl_repaired.csv

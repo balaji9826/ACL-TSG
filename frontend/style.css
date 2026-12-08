@@ -539,6 +539,74 @@ select{
   border:1px solid var(--border);
   border-radius:20px;
   padding:22px;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  overflow:hidden;
+}
+
+.chart-canvas-wrap{
+  position:relative;
+  width:100%;
+  height:280px;
+  max-height:280px;
+  flex:0 0 280px;
+  margin:auto 0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.chart-canvas-wrap canvas{
+  width:100% !important;
+  height:100% !important;
+  max-width:100% !important;
+  max-height:280px !important;
+  display:block;
+}
+
+.research-summary-card .chart-header{
+  margin-bottom:12px;
+}
+
+.research-summary-content{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  color:var(--text-light);
+  font-size:14px;
+  line-height:1.5;
+}
+
+.research-status{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  color:var(--text);
+}
+
+.research-status-dot{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:var(--success);
+  display:inline-block;
+}
+
+.research-summary-footer{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  padding-top:10px;
+  border-top:1px solid var(--border);
+  font-size:13px;
+}
+
+.badge-warning{
+  background:rgba(245,158,11,.15);
+  color:var(--warning);
 }
 
 .chart-card.large{
@@ -1413,4 +1481,168 @@ select{
     grid-template-columns:1fr;
   }
 
+}
+
+/* =========================
+   PRIORITY 2 INTEGRATION UTILITIES
+========================= */
+
+.sidebar.collapsed{
+  width:76px;
+}
+
+.sidebar.collapsed .logo-text,
+.sidebar.collapsed .nav-label,
+.sidebar.collapsed .nav-badge,
+.sidebar.collapsed .nav-section-label,
+.sidebar.collapsed .user-info,
+.sidebar.collapsed .system-health span{
+  display:none;
+}
+
+.main-wrapper.expanded{
+  margin-left:76px;
+}
+
+@media(max-width:768px){
+  .sidebar.mobile-open{
+    transform:translateX(0);
+  }
+}
+
+.drop-zone.dragging{
+  border-color:var(--primary);
+  background:rgba(37,99,235,.06);
+}
+
+.status{
+  display:inline-block;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:600;
+}
+
+.status-success{
+  background:rgba(16,185,129,.15);
+  color:var(--success);
+}
+
+.status-warning{
+  background:rgba(245,158,11,.15);
+  color:var(--warning);
+}
+
+.status-danger{
+  background:rgba(239,68,68,.15);
+  color:var(--danger);
+}
+
+.status-info{
+  background:rgba(37,99,235,.15);
+  color:var(--primary);
+}
+
+.empty-state{
+  text-align:center;
+  color:var(--text-light);
+  padding:24px;
+}
+
+.error-banner{
+  background:rgba(239,68,68,.12);
+  border:1px solid var(--danger);
+  color:var(--danger);
+  padding:14px 18px;
+  border-radius:12px;
+  margin-bottom:20px;
+  font-weight:600;
+}
+
+.form-row-2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+.rule-meta-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-top:14px;
+  font-size:13px;
+  color:var(--text-light);
+}
+
+.research-json{
+  margin-top:12px;
+  padding:12px;
+  background:var(--surface-2);
+  border-radius:10px;
+  font-size:12px;
+  overflow-x:auto;
+  max-height:190px;
+}
+
+.validation-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:12px;
+  margin-bottom:14px;
+}
+
+.validation-stat{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px 14px;
+}
+
+.validation-stat-label{
+  font-size:12px;
+  color:var(--text-light);
+  margin-bottom:4px;
+}
+
+.validation-stat-value{
+  font-size:14px;
+  font-weight:700;
+}
+
+.validation-list{
+  margin:8px 0 0 18px;
+  font-size:13px;
+  line-height:1.6;
+}
+
+.job-summary-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:12px;
+  margin-bottom:16px;
+}
+
+.artifact-links{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:12px;
+}
+
+.job-log-box{
+  margin-top:12px;
+  padding:12px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  font-family:monospace;
+  font-size:12px;
+  white-space:pre-wrap;
+  max-height:200px;
+  overflow-y:auto;
+}
+
+.mb-20{
+  margin-bottom:20px;
 }

@@ -1,0 +1,82 @@
+{
+  "dataset": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+  "rows_read": 3132,
+  "held_out_test_rows_read": 0,
+  "training_rows": 2579,
+  "validation_rows": 553,
+  "feature_order": [
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Volume"
+  ],
+  "model_feature_order": [
+    "Open_Return",
+    "High_Return",
+    "Low_Return",
+    "Close_Return",
+    "Log_Volume"
+  ],
+  "scaler": "MinMaxScaler(feature_range=(0, 1)) fitted on training return features only",
+  "sequence_length": 8,
+  "training_windows": 2572,
+  "hidden_dim": 4,
+  "num_layers": 2,
+  "batch_size": 128,
+  "learning_rate": 0.001,
+  "epochs_per_stage": 10,
+  "seeds": [
+    17,
+    42,
+    73
+  ],
+  "device": "cpu",
+  "torch_threads": 1,
+  "recovery_output_activation": "sigmoid",
+  "logical_loss_weight": 0.0,
+  "temporal_regularizer": null,
+  "repair_applied_to_diagnostic_samples": false,
+  "diagnostic_samples_per_noise_bank": 546,
+  "diagnostic_noise_banks": 2,
+  "timegan_source_sha256": "c62539e40383ac248d690ee46093e8ce2339aaac0b364589a4105e9832689e9a",
+  "python_version": "3.14.0",
+  "numpy_version": "2.5.0",
+  "torch_version": "2.13.0+cpu",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "preprocessing_metadata": {
+    "csv": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+    "rows_read": 3132,
+    "held_out_test_rows_read": 0,
+    "source_feature_order": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume"
+    ],
+    "model_feature_order": [
+      "Open_Return",
+      "High_Return",
+      "Low_Return",
+      "Close_Return",
+      "Log_Volume"
+    ],
+    "training_rows": 2579,
+    "validation_rows": 553,
+    "train_only_scaler_fit_rows": 2579,
+    "scaler": "MinMaxScaler(feature_range=(0, 1)) fitted on training return features only",
+    "training_windows": 2572,
+    "validation_windows": 546,
+    "window_stride": 1,
+    "acf_sequence_length": 8,
+    "acf_training_sequences": 322,
+    "acf_training_rows_used": 2576,
+    "acf_training_rows_omitted": 3,
+    "acf_training_pairs": 1932,
+    "acf_validation_sequences": 69,
+    "acf_validation_rows_used": 552,
+    "acf_validation_rows_omitted": 1,
+    "acf_validation_pairs": 414
+  }
+}

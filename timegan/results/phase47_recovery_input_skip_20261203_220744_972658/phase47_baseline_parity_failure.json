@@ -1,0 +1,188 @@
+{
+  "title": "Phase 4.7 stopped at baseline parity gate",
+  "status": "stopped_baseline_parity_failure",
+  "experiment_directory": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase47_recovery_input_skip_20261203_220744_972658",
+  "configuration": {
+    "title": "Phase 4.7 Final Recovery Input-Skip Experiment",
+    "dataset": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+    "rows_read": 3132,
+    "held_out_test_rows_read": 0,
+    "training_rows": 2579,
+    "validation_rows": 553,
+    "feature_order": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume"
+    ],
+    "model_feature_order": [
+      "Open_Return",
+      "High_Return",
+      "Low_Return",
+      "Close_Return",
+      "Log_Volume"
+    ],
+    "train_only_scaler": "MinMaxScaler(feature_range=(0, 1)) fitted on training return features only",
+    "training_windows": 2572,
+    "sequence_length": 8,
+    "hidden_dim": 4,
+    "num_layers": 2,
+    "batch_size": 128,
+    "learning_rate": 0.001,
+    "epochs_per_stage": 10,
+    "seeds": [
+      17,
+      42,
+      73
+    ],
+    "device": "cpu",
+    "torch_threads": 1,
+    "recovery_skip": "Opt-in U=0 skip: sigmoid(W_r h_R + b_r + U s_t); no new loss.",
+    "baseline_arm": "recovery_input_skip=False",
+    "intervention_arm": "recovery_input_skip=True",
+    "fixed_diagnostic_samples_per_bank": 546,
+    "fixed_noise_banks": 2,
+    "parity_reference_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase43_training_stage_diversity_20261203_201257_689645",
+    "preprocessing_metadata": {
+      "csv": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+      "rows_read": 3132,
+      "held_out_test_rows_read": 0,
+      "source_feature_order": [
+        "Open",
+        "High",
+        "Low",
+        "Close",
+        "Volume"
+      ],
+      "model_feature_order": [
+        "Open_Return",
+        "High_Return",
+        "Low_Return",
+        "Close_Return",
+        "Log_Volume"
+      ],
+      "training_rows": 2579,
+      "validation_rows": 553,
+      "train_only_scaler_fit_rows": 2579,
+      "scaler": "MinMaxScaler(feature_range=(0, 1)) fitted on training return features only",
+      "training_windows": 2572,
+      "validation_windows": 546,
+      "window_stride": 1,
+      "acf_sequence_length": 8,
+      "acf_training_sequences": 322,
+      "acf_training_rows_used": 2576,
+      "acf_training_rows_omitted": 3,
+      "acf_training_pairs": 1932,
+      "acf_validation_sequences": 69,
+      "acf_validation_rows_used": 552,
+      "acf_validation_rows_omitted": 1,
+      "acf_validation_pairs": 414
+    },
+    "python_version": "3.11.9",
+    "numpy_version": "2.3.5",
+    "torch_version": "2.9.1+cpu",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu_count": 12
+  },
+  "completed_baseline_control": {
+    "seed": 17,
+    "wall_seconds": 39.09709110017866,
+    "process_cpu_seconds": 37.75,
+    "checkpoint_names": [
+      "initial_untrained",
+      "after_embedding_recovery",
+      "after_supervisor",
+      "joint_epoch_0001",
+      "joint_epoch_0002",
+      "joint_epoch_0005",
+      "joint_epoch_0010"
+    ],
+    "batch_order_record_count": 1050,
+    "held_out_test_rows_read": 0
+  },
+  "baseline_parity_gate": {
+    "passed": false,
+    "phase43_reference": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase43_training_stage_diversity_20261203_201257_689645",
+    "failed_checks": [
+      "final_model_parameters",
+      "optimizer_e_state",
+      "optimizer_g_state",
+      "optimizer_d_state",
+      "training_history",
+      "legacy_losses",
+      "fixed_output_bank_A",
+      "fixed_output_bank_B"
+    ],
+    "stopped_before_any_intervention_model_training": true,
+    "remaining_baseline_seeds_not_run": [
+      42,
+      73
+    ]
+  },
+  "zero_skip_preflight_before_experiment": {
+    "seeds": [
+      17,
+      42,
+      73
+    ],
+    "checks_passed_for_each": [
+      "shared_initial_parameters_equal",
+      "initial_global_rng_equal",
+      "skip_parameter_zero",
+      "fixed_input_output_bitwise_equal"
+    ]
+  },
+  "tests": {
+    "command": "..\\.venv\\Scripts\\python.exe -m pytest -q",
+    "result": "86 passed, 1 warning, 3 subtests passed",
+    "warning": "PytestRemovedIn10Warning from installed anyio pytest plugin"
+  },
+  "git_status": {
+    "initial_snapshot_before_phase47": {
+      "modified_paths": [
+        "acl_tsg/__init__.py",
+        "acl_tsg/conflicts.py",
+        "acl_tsg/rules.py",
+        "data_loading.py",
+        "timegan.py"
+      ],
+      "preexisting_untracked_acl_tsg_modules": [
+        "acl_tsg/fidelity.py",
+        "acl_tsg/joint_objective.py",
+        "acl_tsg/logical_loss.py",
+        "acl_tsg/pipeline.py",
+        "acl_tsg/projection.py",
+        "acl_tsg/return_preprocessing.py",
+        "acl_tsg/sequence_acf.py",
+        "acl_tsg/training_diagnostics.py"
+      ],
+      "preexisting_untracked_directories": [
+        "scripts/"
+      ],
+      "preexisting_untracked_tests": [
+        "tests/test_acl_logical_loss.py",
+        "tests/test_acl_logical_training.py",
+        "tests/test_acl_pipeline.py",
+        "tests/test_data_loading.py",
+        "tests/test_ohlcv_projection.py",
+        "tests/test_phase2_fidelity.py",
+        "tests/test_phase45_joint_objective_ablation.py",
+        "tests/test_sequence_acf.py",
+        "tests/test_training_diagnostics.py"
+      ],
+      "preexisting_result_directories": "Existing Phase 2 through Phase 4.6 result directories were already untracked; none were edited by Phase 4.7."
+    },
+    "phase47_paths": [
+      "timegan.py (preexisting modified file; Phase 4.7 adds opt-in Recovery skip flag and path)",
+      "scripts/run_phase47_recovery_input_skip.py (new)",
+      "tests/test_phase47_recovery_input_skip.py (new)",
+      "results/phase47_recovery_input_skip_20261203_220744_972658/ (new partial baseline run and gate report)"
+    ]
+  },
+  "integrity": {
+    "held_out_test_rows_read": 0,
+    "intervention_training_runs": 0,
+    "prior_phase43_45_46_outputs_modified": false
+  }
+}

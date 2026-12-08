@@ -101,6 +101,18 @@ class OHLCVValidationReport:
     rules: Mapping[str, ViolationSummary]
 
 
+# Canonical schema and supported pairwise ordering rules. Keep these shared by
+# validation, conflict analysis, and feasibility repair.
+OHLCV_FIELDS = ("open", "high", "low", "close", "volume")
+OHLCV_ORDER_RULES = (
+    ("low", "open"),
+    ("low", "close"),
+    ("low", "high"),
+    ("open", "high"),
+    ("close", "high"),
+)
+
+
 def _finite_number(value: Any) -> bool:
     try:
         return math.isfinite(float(value))
@@ -252,7 +264,7 @@ def evaluate_ohlcv(
     object. Canonical fields must be explicitly mapped when source names differ.
     """
 
-    required = ("open", "high", "low", "close", "volume")
+    required = OHLCV_FIELDS
     if not math.isfinite(price_floor) or price_floor <= 0:
         raise ValueError("price_floor must be finite and positive.")
     mapping = dict(column_mapping or {name: name for name in required})
@@ -285,7 +297,7 @@ def evaluate_ohlcv(
         else:
             raw_violations["ohlcv:volume_nonnegative"] = -values
 
-    for left, right in (("low", "open"), ("low", "close"), ("open", "high"), ("close", "high")):
+    for left, right in OHLCV_ORDER_RULES:
         raw_violations[f"ohlcv:{left}_le_{right}"] = columns[left] - columns[right]
 
     summaries: dict[str, ViolationSummary] = {}

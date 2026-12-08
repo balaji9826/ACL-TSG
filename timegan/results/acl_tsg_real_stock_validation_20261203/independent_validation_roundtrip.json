@@ -1,0 +1,18 @@
+{
+  "baseline_invalid_rows": 4368,
+  "baseline_status": "fail",
+  "baseline_total_violations": 14196,
+  "csv_float_parser": "pandas float_precision=round_trip",
+  "feature_mae": {
+    "close": 0.0,
+    "high": 0.37907858903270325,
+    "low": 88.2693193219463,
+    "open": 0.0,
+    "volume": 0.0
+  },
+  "pipeline_counts_match": true,
+  "recomputed_feature_metrics_match_pipeline": true,
+  "repaired_invalid_rows": 0,
+  "repaired_status": "pass",
+  "repaired_total_violations": 0
+}

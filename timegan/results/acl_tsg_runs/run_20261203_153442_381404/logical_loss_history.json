@@ -1,0 +1,27 @@
+{
+  "candidate_joint_history": {
+    "weight_0": [
+      {
+        "discriminator": 1.9234032347088768,
+        "embedder": 10.03933908825829,
+        "generator": 124.12076241629464
+      }
+    ],
+    "weight_0.1": [
+      {
+        "discriminator": 1.9234032347088768,
+        "embedder": 10.03933908825829,
+        "generator": 124.12076241629464,
+        "logical_components": {
+          "order": 0.0,
+          "price_floor": 0.0,
+          "soft_rules": 0.0,
+          "total": 0.0,
+          "volume": 0.0
+        },
+        "logical_weight": 0.1
+      }
+    ]
+  },
+  "selected_weight": 0.0
+}

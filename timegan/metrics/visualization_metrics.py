@@ -1,46 +1,86 @@
+import os
+
 import numpy as np
 from sklearn.manifold import TSNE
 from sklearn.decomposition import PCA
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-def low_dimensional_representation(data_ori: np.ndarray, data_gen: np.ndarray, technique: str) -> np.ndarray:
+
+def low_dimensional_representation(
+    data_ori: np.ndarray,
+    data_gen: np.ndarray,
+    technique: str,
+    random_state: int = 42,
+) -> tuple[np.ndarray, np.ndarray]:
     """
     Transform data into low-dimensional representation
     """
-    sample_no = min([1000, len(data_ori)])
-    idx = np.random.default_rng(seed=42).permutation(len(data_ori))[:sample_no]
-    data_ori, data_gen = np.asarray(data_ori)[idx], np.asarray(data_gen)[idx]
+    data_ori = np.asarray(data_ori)
+    data_gen = np.asarray(data_gen)
+
+    if data_ori.ndim != 3 or data_gen.ndim != 3:
+        raise ValueError(
+            "Expected 3D arrays: (samples, sequence_length, features)."
+        )
+
+    if data_ori.shape[1:] != data_gen.shape[1:]:
+        raise ValueError(
+            "Original and generated data must have matching "
+            "sequence length and feature dimensions."
+        )
+
+    sample_no = min(1000, len(data_ori), len(data_gen))
+    if sample_no < 2:
+        raise ValueError("At least two samples are required.")
+
+    rng = np.random.default_rng(seed=random_state)
+    idx_ori = rng.permutation(len(data_ori))[:sample_no]
+    idx_gen = idx_ori if len(data_ori) == len(data_gen) else rng.permutation(len(data_gen))[:sample_no]
+    data_ori, data_gen = data_ori[idx_ori], data_gen[idx_gen]
 
     prep_data = np.mean(data_ori, axis=2)
     prep_data_hat = np.mean(data_gen, axis=2)
 
     if technique == 'pca':
         # PCA Analysis
-        pca = PCA(n_components = 2)
+        pca = PCA(n_components=2, random_state=random_state)
         pca.fit(prep_data)
 
         return pca.transform(prep_data), pca.transform(prep_data_hat)
 
     elif technique == 'tsne':
         # Do t-SNE Analysis together
-        prep_data_final = np.concatenate((prep_data, prep_data_hat), axis = 0)
+        prep_data_final = np.concatenate((prep_data, prep_data_hat), axis=0)
 
-        # TSNE anlaysis
-        tsne = TSNE(n_components = 2, verbose = 1, perplexity = 40, max_iter = 300)
+        # TSNE analysis
+        perplexity = min(40, len(prep_data_final) - 1)
+        tsne = TSNE(
+            n_components=2,
+            verbose=1,
+            perplexity=perplexity,
+            max_iter=300,
+            random_state=random_state,
+            init="pca",
+            learning_rate="auto",
+        )
         tsne_result = tsne.fit_transform(prep_data_final)
 
         return tsne_result[:sample_no], tsne_result[sample_no:]
     else:
         raise ValueError(f"Unknown technique: {technique}. Use 'pca' or 'tsne'.")
 
-def plot_distribution_estimate(lowdim_data_ori: np.ndarray, lowdim_data_gen: np.ndarray, technique: str) -> None:
+
+def plot_distribution_estimate(
+    lowdim_data_ori: np.ndarray,
+    lowdim_data_gen: np.ndarray,
+    technique: str,
+    output_dir: str = "results",
+) -> None:
     """
     Visualize and save the distribution estimate.
     """
-    import os
-
-    os.makedirs("results", exist_ok=True)
+    os.makedirs(output_dir, exist_ok=True)
 
     fig, ax = plt.subplots()
 
@@ -77,7 +117,7 @@ def plot_distribution_estimate(lowdim_data_ori: np.ndarray, lowdim_data_gen: np.
     ax.set_ylabel(f'y-{technique}')
     ax.legend()
 
-    output_path = os.path.join("results", f"{technique}.png")
+    output_path = os.path.join(output_dir, f"{technique}.png")
     fig.savefig(output_path, dpi=300, bbox_inches='tight')
 
     print(f"Saved {technique.upper()} plot to: {output_path}")

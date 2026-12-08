@@ -1,0 +1,37 @@
+{
+  "batch_size": 128,
+  "configured_soft_rules": [],
+  "cvar_alpha": 0.95,
+  "device": "cpu",
+  "epochs": 1,
+  "feature_order": [
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Volume"
+  ],
+  "hidden_dim": 4,
+  "input_csv": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+  "learning_rate": 0.001,
+  "logical_training_loss": "not applied in Stage 4",
+  "module_name": "gru",
+  "num_layers": 2,
+  "output_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\acl_tsg_real_stock_validation_20261203\\run_seed42_repeat",
+  "post_processing_policy": "Both output datasets begin as the same inverse-scaled TimeGAN samples; ACL validation and OHLCV feasibility repair operate in original units.",
+  "price_floor": 1e-12,
+  "seed": 42,
+  "sequence_length": 8,
+  "software_versions": {
+    "numpy": "2.5.0",
+    "pandas": "3.0.3",
+    "python": "3.14.0",
+    "scikit_learn": "1.9.0",
+    "torch": "2.13.0+cpu"
+  },
+  "test_ratio": 0.15000000000000005,
+  "timegan_source": "existing timegan.py TimeGAN class; unchanged baseline implementation",
+  "torch_num_threads": 1,
+  "train_ratio": 0.7,
+  "validation_ratio": 0.15
+}

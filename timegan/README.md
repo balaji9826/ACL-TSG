@@ -1,61 +1,46 @@
-# TimeGAN-PyTorch
-Unofficial implementation of TimeGAN (Yoon et al., NIPS 2019) in PyTorch 2.
+# TimeGAN-PyTorch & ACL-TSG Modules
 
-Jinsung Yoon, Daniel Jarrett, Mihaela van der Schaar, 
-"Time-series Generative Adversarial Networks," 
-Neural Information Processing Systems (NeurIPS), 2019
+PyTorch 2 implementation of TimeGAN (Yoon et al., NeurIPS 2019) extended with the `acl_tsg` OHLCV validation, conflict analysis, deterministic least-squares repair, return-feature pipeline, and Phase 2–4.7 diagnostic suite.
 
-Original Codebase: https://github.com/jsyoon0823/TimeGAN.git
+For the full project report, experiment tables, limitations, and final research conclusions, see the top-level documentation:
+- [Project README](../README.md)
+- [Project Report](../PROJECT_REPORT.md)
+- [Experiment Results](../EXPERIMENT_RESULTS.md)
+- [Limitations](../LIMITATIONS.md)
 
-### Data Set Reference
--  Stock data: https://finance.yahoo.com/quote/GOOG/history?p=GOOG
--  Energy data: http://archive.ics.uci.edu/ml/datasets/Appliances+energy+prediction
+## Attribution & References
+- Jinsung Yoon, Daniel Jarrett, Mihaela van der Schaar, *"Time-series Generative Adversarial Networks,"* Neural Information Processing Systems (NeurIPS), 2019.
+- Original Codebase: https://github.com/jsyoon0823/TimeGAN.git
+- PyTorch 2 TimeGAN base (`haufjan`, MIT License, see [LICENSE](./LICENSE)).
+
+### Dataset References
+- Stock data (`data/stock_data.csv`): https://finance.yahoo.com/quote/GOOG/history?p=GOOG
+- Energy data (`data/energy_data.csv`): http://archive.ics.uci.edu/ml/datasets/Appliances+energy+prediction
 
 ### Version Notes
-The model was implemented and tested using `Python==3.11.9`. Further, the following modules were utilized (see [Requirements File](./requirements.txt)):
-```
-matplotlib==3.10.7
-numpy==2.3.5
-pandas==2.3.3
-scikit-learn==1.7.2
-torch==2.9.1
-tqdm==4.67.1
-```
+Core runtime dependencies are pinned in [requirements.txt](./requirements.txt) (tested on `Python==3.11.9` with `torch==2.9.1`, `numpy==2.3.5`, `scipy==1.17.1`). Test/backend dependencies are in [requirements-dev.txt](./requirements-dev.txt).
+
+Exact bitwise parity for Phases 4.1, 4.3, 4.5, and 4.7 requires `Python==3.14.0`, `torch==2.13.0+cpu`, and `numpy==2.5.0`.
 
 ### Usage
-To conduct the experiments, the easiest way to get started is by cloning this repository and use the [notebook](./timegan.ipynb).
+Run the standalone baseline CLI (defaults preserved; visualization signature mismatch in `metrics/visualization_metrics.py` fixed without altering `TimeGAN`):
 
-Alternatively, run it from the terminal.
 ```bash
-py main_timegan.py --data=data/stock_data.csv --seq_len=24 --module=gru --hidden_dim=24 --num_layers=3 --epochs=10000 --batch_size=128 --metric_iteration=10 --learning_rate=1e-3
+python main_timegan.py --data=data/stock_data.csv --seq_len=24 --module=gru --hidden_dim=24 --num_layers=3 --epochs=10000 --batch_size=128 --metric_iteration=10 --learning_rate=1e-3
 ```
 
-### Results
+Run the ACL-TSG return-feature + deterministic repair pipeline:
 
-#### Stock Data
-
-Results obtained from the [notebook](./timegan.ipynb).
-
-**1. Discriminative Score**
-```python
-# Compute discriminative score
-discriminative_score_metrics(data_train, data_gen, device)
+```bash
+python scripts/run_acl_tsg.py --input-csv data/stock_data.csv --seed 42 --sequence-length 8 --epochs 5 --hidden-dim 8 --num-layers 2 --batch-size 32
 ```
-100%|██████████| 2000/2000 [03:12<00:00, 10.38it/s]
-    
-0.1589358799454298
 
-**2. Predictive Score**
-```python
-# Compute predictive score
-predictive_score_metrics(data_train, data_gen, device)
+Run the test suite:
+
+```bash
+python -m pytest -q
 ```
-100%|██████████| 5000/5000 [07:03<00:00, 11.81it/s]
-    
-0.039960835604986686
 
-**3. Visualization**
-<p float="left">
-  <img src="../assets/pca.png" alt="PCA plot" width="400" />
-  <img src="../assets/tsne.png" alt="TSNE plot" width="400" />
-</p>
+### Upstream Notebook Reference Results (Stock Data, `timegan.ipynb`)
+- **Discriminative Score:** `0.1589358799454298` (2000 iterations)
+- **Predictive Score:** `0.039960835604986686` (5000 iterations)

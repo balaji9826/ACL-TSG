@@ -1,0 +1,481 @@
+{
+  "baseline_duration_runs": [
+    {
+      "arm": "original_baseline",
+      "checkpoint_file": "checkpoint.pt",
+      "coefficient": 0.0,
+      "feasibility_after": 0,
+      "feasibility_before": 0,
+      "generated_raw_file": "raw_generated_ohlcv.npy",
+      "generated_repaired_file": "repaired_generated_ohlcv.npy",
+      "history_file": "training_history.json",
+      "process_cpu_seconds": 28.703125,
+      "repair_changed_rows": 0,
+      "repair_changed_values": 0,
+      "repair_result_after": 0,
+      "repair_result_before": 0,
+      "run_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase41_acf_calibration_20261203_164955_811237\\training_duration\\seed_17\\original_baseline",
+      "seed": 17,
+      "training_acf1_error": 0.9374138373916707,
+      "validation_acf1": 0.9612655375897886,
+      "validation_acf1_error": 0.8368215814064712,
+      "wall_seconds": 30.121399299940094
+    },
+    {
+      "arm": "original_baseline",
+      "checkpoint_file": "checkpoint.pt",
+      "coefficient": 0.0,
+      "feasibility_after": 0,
+      "feasibility_before": 0,
+      "generated_raw_file": "raw_generated_ohlcv.npy",
+      "generated_repaired_file": "repaired_generated_ohlcv.npy",
+      "history_file": "training_history.json",
+      "process_cpu_seconds": 25.75,
+      "repair_changed_rows": 0,
+      "repair_changed_values": 0,
+      "repair_result_after": 0,
+      "repair_result_before": 0,
+      "run_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase41_acf_calibration_20261203_164955_811237\\training_duration\\seed_42\\original_baseline",
+      "seed": 42,
+      "training_acf1_error": 0.9415840190015122,
+      "validation_acf1": 0.9654357191996301,
+      "validation_acf1_error": 0.8409917630163127,
+      "wall_seconds": 26.603104199981317
+    },
+    {
+      "arm": "original_baseline",
+      "checkpoint_file": "checkpoint.pt",
+      "coefficient": 0.0,
+      "feasibility_after": 0,
+      "feasibility_before": 0,
+      "generated_raw_file": "raw_generated_ohlcv.npy",
+      "generated_repaired_file": "repaired_generated_ohlcv.npy",
+      "history_file": "training_history.json",
+      "process_cpu_seconds": 28.28125,
+      "repair_changed_rows": 0,
+      "repair_changed_values": 0,
+      "repair_result_after": 0,
+      "repair_result_before": 0,
+      "run_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase41_acf_calibration_20261203_164955_811237\\training_duration\\seed_73\\original_baseline",
+      "seed": 73,
+      "training_acf1_error": 0.7024232404225124,
+      "validation_acf1": 0.7262749406206302,
+      "validation_acf1_error": 0.6018309844373129,
+      "wall_seconds": 29.337363500148058
+    }
+  ],
+  "baseline_reference": {
+    "git_commit": "49e011c3d49555bb1909f144fad03652ec79e08d",
+    "loaded_in_memory": true,
+    "source_sha256": "4d20ee14d29b833e20debb05524e448f311509c329443061b902c35caaad3964"
+  },
+  "calibration_runs": [
+    {
+      "arm": "target_gradient_ratio_0.01",
+      "checkpoint_file": "checkpoint.pt",
+      "coefficient": 0.7181833947591101,
+      "feasibility_after": 0,
+      "feasibility_before": 0,
+      "generated_raw_file": "raw_generated_ohlcv.npy",
+      "generated_repaired_file": "repaired_generated_ohlcv.npy",
+      "history_file": "training_history.json",
+      "process_cpu_seconds": 22.6875,
+      "repair_changed_rows": 0,
+      "repair_changed_values": 0,
+      "repair_result_after": 0,
+      "repair_result_before": 0,
+      "run_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase41_acf_calibration_20261203_164955_811237\\calibration\\seed_17\\target_gradient_ratio_0.01",
+      "seed": 17,
+      "training_acf1_error": 0.9366562990934859,
+      "validation_acf1": 0.9605079992916038,
+      "validation_acf1_error": 0.8360640431082864,
+      "wall_seconds": 23.56582899997011
+    },
+    {
+      "arm": "target_gradient_ratio_0.1",
+      "checkpoint_file": "checkpoint.pt",
+      "coefficient": 7.181833947591101,
+      "feasibility_after": 0,
+      "feasibility_before": 0,
+      "generated_raw_file": "raw_generated_ohlcv.npy",
+      "generated_repaired_file": "repaired_generated_ohlcv.npy",
+      "history_file": "training_history.json",
+      "process_cpu_seconds": 25.625,
+      "repair_changed_rows": 0,
+      "repair_changed_values": 0,
+      "repair_result_after": 0,
+      "repair_result_before": 0,
+      "run_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase41_acf_calibration_20261203_164955_811237\\calibration\\seed_17\\target_gradient_ratio_0.1",
+      "seed": 17,
+      "training_acf1_error": 0.8719218128241881,
+      "validation_acf1": 0.895773513022306,
+      "validation_acf1_error": 0.7713295568389886,
+      "wall_seconds": 26.539368600118905
+    },
+    {
+      "arm": "target_gradient_ratio_0.01",
+      "checkpoint_file": "checkpoint.pt",
+      "coefficient": 0.7181833947591101,
+      "feasibility_after": 0,
+      "feasibility_before": 0,
+      "generated_raw_file": "raw_generated_ohlcv.npy",
+      "generated_repaired_file": "repaired_generated_ohlcv.npy",
+      "history_file": "training_history.json",
+      "process_cpu_seconds": 22.546875,
+      "repair_changed_rows": 0,
+      "repair_changed_values": 0,
+      "repair_result_after": 0,
+      "repair_result_before": 0,
+      "run_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase41_acf_calibration_20261203_164955_811237\\calibration\\seed_42\\target_gradient_ratio_0.01",
+      "seed": 42,
+      "training_acf1_error": 0.9408076599417006,
+      "validation_acf1": 0.9646593601398185,
+      "validation_acf1_error": 0.8402154039565011,
+      "wall_seconds": 23.28061249991879
+    },
+    {
+      "arm": "target_gradient_ratio_0.1",
+      "checkpoint_file": "checkpoint.pt",
+      "coefficient": 7.181833947591101,
+      "feasibility_after": 0,
+      "feasibility_before": 0,
+      "generated_raw_file": "raw_generated_ohlcv.npy",
+      "generated_repaired_file": "repaired_generated_ohlcv.npy",
+      "history_file": "training_history.json",
+      "process_cpu_seconds": 21.3125,
+      "repair_changed_rows": 0,
+      "repair_changed_values": 0,
+      "repair_result_after": 0,
+      "repair_result_before": 0,
+      "run_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase41_acf_calibration_20261203_164955_811237\\calibration\\seed_42\\target_gradient_ratio_0.1",
+      "seed": 42,
+      "training_acf1_error": 0.9396590307505425,
+      "validation_acf1": 0.9635107309486604,
+      "validation_acf1_error": 0.839066774765343,
+      "wall_seconds": 22.143167699920014
+    },
+    {
+      "arm": "target_gradient_ratio_0.01",
+      "checkpoint_file": "checkpoint.pt",
+      "coefficient": 0.7181833947591101,
+      "feasibility_after": 0,
+      "feasibility_before": 0,
+      "generated_raw_file": "raw_generated_ohlcv.npy",
+      "generated_repaired_file": "repaired_generated_ohlcv.npy",
+      "history_file": "training_history.json",
+      "process_cpu_seconds": 22.546875,
+      "repair_changed_rows": 0,
+      "repair_changed_values": 0,
+      "repair_result_after": 0,
+      "repair_result_before": 0,
+      "run_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase41_acf_calibration_20261203_164955_811237\\calibration\\seed_73\\target_gradient_ratio_0.01",
+      "seed": 73,
+      "training_acf1_error": 0.7158111491377677,
+      "validation_acf1": 0.7396628493358856,
+      "validation_acf1_error": 0.6152188931525682,
+      "wall_seconds": 23.208960300078616
+    },
+    {
+      "arm": "target_gradient_ratio_0.1",
+      "checkpoint_file": "checkpoint.pt",
+      "coefficient": 7.181833947591101,
+      "feasibility_after": 0,
+      "feasibility_before": 0,
+      "generated_raw_file": "raw_generated_ohlcv.npy",
+      "generated_repaired_file": "repaired_generated_ohlcv.npy",
+      "history_file": "training_history.json",
+      "process_cpu_seconds": 23.09375,
+      "repair_changed_rows": 0,
+      "repair_changed_values": 0,
+      "repair_result_after": 0,
+      "repair_result_before": 0,
+      "run_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\phase41_acf_calibration_20261203_164955_811237\\calibration\\seed_73\\target_gradient_ratio_0.1",
+      "seed": 73,
+      "training_acf1_error": 0.1024730904400469,
+      "validation_acf1": 0.12632479063816474,
+      "validation_acf1_error": 0.0018808344548473938,
+      "wall_seconds": 24.044008900178596
+    }
+  ],
+  "coefficient_validation_scores": {
+    "target_gradient_ratio_0.01": 0.7638327800724518,
+    "target_gradient_ratio_0.1": 0.5374257220197264
+  },
+  "cpu": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "torch_threads": 1,
+    "torch_version": "2.13.0+cpu"
+  },
+  "evaluation_notes": [
+    "No held-out test rows were read or evaluated.",
+    "The fidelity helper's real_test parameter contains only validation rows in this experiment.",
+    "The ACF term is a fixed statistical regularizer, not a hard rule or adaptive multiplier.",
+    "A lag-1 ACF improvement is not by itself evidence of improved overall synthetic fidelity.",
+    "Raw and repaired outputs are saved separately; the same repair operator is applied to all arms."
+  ],
+  "generated_at_local": "2026-12-03T16:54:39.914122+05:30",
+  "gradient_calibration": {
+    "coefficients": {
+      "target_gradient_ratio_0.01": 0.7181833947591101,
+      "target_gradient_ratio_0.1": 7.181833947591101
+    },
+    "method": "median coefficient over fixed-seed training-batch gradient probes",
+    "records": [
+      {
+        "base_generator_gradient_norm": 1.0382939370860687,
+        "initial_generator_acf": 0.9731475917299509,
+        "seed": 17,
+        "training_acf_target": 0.023851700198117835,
+        "unweighted_acf_generator_gradient_norm": 0.014457225614835173,
+        "unweighted_gradient_ratio": 0.013924020066426287
+      },
+      {
+        "base_generator_gradient_norm": 0.2495607429919698,
+        "initial_generator_acf": 0.9353694232564292,
+        "seed": 42,
+        "training_acf_target": 0.023851700198117835,
+        "unweighted_acf_generator_gradient_norm": 0.09240143179453518,
+        "unweighted_gradient_ratio": 0.3702562778373697
+      },
+      {
+        "base_generator_gradient_norm": 0.20278330409778123,
+        "initial_generator_acf": 0.990741776343992,
+        "seed": 73,
+        "training_acf_target": 0.023851700198117835,
+        "unweighted_acf_generator_gradient_norm": 0.00029660883901952943,
+        "unweighted_gradient_ratio": 0.001462688658413939
+      }
+    ],
+    "target_gradient_ratios": [
+      0.01,
+      0.1
+    ]
+  },
+  "input_csv": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+  "model_configuration": {
+    "batch_size": 128,
+    "coefficient_selection": "minimum mean absolute validation ACF1 error across paired seeds; same coefficient for all seeds",
+    "device": "cpu",
+    "epochs": 10,
+    "hidden_dim": 4,
+    "learning_rate": 0.001,
+    "num_layers": 2,
+    "paired_seeds": [
+      17,
+      42,
+      73
+    ],
+    "recovery_activation": "original sigmoid",
+    "scaler": "MinMaxScaler fit on the training return-feature rows only",
+    "sequence_length": 8,
+    "torch_threads": 1
+  },
+  "parity": {
+    "baseline_commit": "49e011c3d49555bb1909f144fad03652ec79e08d",
+    "data_windows_identical": true,
+    "model_configuration": {
+      "batch_size": 128,
+      "device": "cpu",
+      "epochs": 1,
+      "hidden_dim": 4,
+      "logical_loss_weight": 0.0,
+      "num_layers": 2,
+      "recovery_output_activation": "original default sigmoid",
+      "sequence_length": 8,
+      "temporal_loss_weight": 0.0
+    },
+    "note": "Parity uses MinMax-scaled return features fit on training rows only. The original source is loaded from git HEAD in memory; no source file is modified.",
+    "overall_parity_pass": true,
+    "seeds": [
+      {
+        "forward_batch_count": 147,
+        "forward_batch_order_exact": true,
+        "generated_max_absolute_difference": 0.0,
+        "generated_scaled_outputs_exact": true,
+        "initial_parameters_exact": true,
+        "loss_history_exact": true,
+        "optimizer_updates_exact": true,
+        "parity_pass": true,
+        "seed": 17,
+        "torch_rng_after_initialization_exact": true,
+        "torch_rng_after_training_exact": true,
+        "trained_parameters_exact": true,
+        "training_loss_history": {
+          "embedding": [
+            1.5709418682824998
+          ],
+          "joint": [
+            {
+              "discriminator": 1.9662240743637085,
+              "embedder": 1.3799521355401903,
+              "generator": 38.16799790518625
+            }
+          ],
+          "supervised": [
+            0.0038421424992737315
+          ]
+        }
+      },
+      {
+        "forward_batch_count": 147,
+        "forward_batch_order_exact": true,
+        "generated_max_absolute_difference": 0.0,
+        "generated_scaled_outputs_exact": true,
+        "initial_parameters_exact": true,
+        "loss_history_exact": true,
+        "optimizer_updates_exact": true,
+        "parity_pass": true,
+        "seed": 42,
+        "torch_rng_after_initialization_exact": true,
+        "torch_rng_after_training_exact": true,
+        "trained_parameters_exact": true,
+        "training_loss_history": {
+          "embedding": [
+            2.036200069245838
+          ],
+          "joint": [
+            {
+              "discriminator": 1.9173289310364496,
+              "embedder": 1.8202511639822097,
+              "generator": 52.27981458391462
+            }
+          ],
+          "supervised": [
+            0.014931216702929564
+          ]
+        }
+      },
+      {
+        "forward_batch_count": 147,
+        "forward_batch_order_exact": true,
+        "generated_max_absolute_difference": 0.0,
+        "generated_scaled_outputs_exact": true,
+        "initial_parameters_exact": true,
+        "loss_history_exact": true,
+        "optimizer_updates_exact": true,
+        "parity_pass": true,
+        "seed": 73,
+        "torch_rng_after_initialization_exact": true,
+        "torch_rng_after_training_exact": true,
+        "trained_parameters_exact": true,
+        "training_loss_history": {
+          "embedding": [
+            1.7943122670764016
+          ],
+          "joint": [
+            {
+              "discriminator": 1.9131573552177066,
+              "embedder": 1.5517900586128235,
+              "generator": 49.18306296212332
+            }
+          ],
+          "supervised": [
+            0.01848061843996956
+          ]
+        }
+      }
+    ]
+  },
+  "selected_coefficient": 7.181833947591101,
+  "selected_validation_mean_acf_error": 0.5374257220197264,
+  "split_and_acf_targets": {
+    "acf_sequence_length": 8,
+    "acf_training_pairs": 1932,
+    "acf_training_rows_omitted": 3,
+    "acf_training_rows_used": 2576,
+    "acf_training_sequences": 322,
+    "acf_validation_pairs": 414,
+    "acf_validation_rows_omitted": 1,
+    "acf_validation_rows_used": 552,
+    "acf_validation_sequences": 69,
+    "csv": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+    "held_out_test_rows_read": 0,
+    "model_feature_order": [
+      "Open_Return",
+      "High_Return",
+      "Low_Return",
+      "Close_Return",
+      "Log_Volume"
+    ],
+    "rows_read": 3132,
+    "scaler": "MinMaxScaler(feature_range=(0, 1)) fitted on training return features only",
+    "source_feature_order": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume"
+    ],
+    "train_only_scaler_fit_rows": 2579,
+    "training_acf1_target": {
+      "pair_count": 1932,
+      "pooled_x_variance": 0.00042541041355690924,
+      "pooled_y_variance": 0.000432233048175521,
+      "return_count": 2254,
+      "sequence_count": 322,
+      "undefined_reason": null,
+      "value": 0.023851700198117835,
+      "variance_tolerance": 1e-12,
+      "zero_variance_sequence_count": 0
+    },
+    "training_rows": 2579,
+    "training_windows": 2572,
+    "validation_acf1_target": {
+      "pair_count": 414,
+      "pooled_x_variance": 0.000195984434215084,
+      "pooled_y_variance": 0.0002365274098317387,
+      "return_count": 483,
+      "sequence_count": 69,
+      "undefined_reason": null,
+      "value": 0.12444395618331734,
+      "variance_tolerance": 1e-12,
+      "zero_variance_sequence_count": 0
+    },
+    "validation_rows": 553,
+    "validation_windows": 546,
+    "window_stride": 1
+  },
+  "study": "Phase 4.1 baseline parity, training duration, and fixed ACF coefficient calibration",
+  "training_duration": {
+    "assessment_by_seed": {
+      "17": {
+        "best_acf_epoch": 9,
+        "best_validation_acf_error": 0.8338586362903725,
+        "close_return_wasserstein_last_three_range": 0.00026460675154828944,
+        "epoch_10_close_return_wasserstein": 0.0088772117455638,
+        "epoch_10_validation_acf_error": 0.8368215814064712,
+        "epoch_1_validation_acf_error": 0.8590346829715558,
+        "epochs_observed": 10,
+        "last_three_acf_error_range": 0.007420168252169845,
+        "training_wall_seconds": 30.121399299940094
+      },
+      "42": {
+        "best_acf_epoch": 7,
+        "best_validation_acf_error": 0.09372683604091163,
+        "close_return_wasserstein_last_three_range": 0.00014934810592913753,
+        "epoch_10_close_return_wasserstein": 0.009932273198598787,
+        "epoch_10_validation_acf_error": 0.8409917630163127,
+        "epoch_1_validation_acf_error": 0.8572896858594271,
+        "epochs_observed": 10,
+        "last_three_acf_error_range": 0.3306118760512199,
+        "training_wall_seconds": 26.603104199981317
+      },
+      "73": {
+        "best_acf_epoch": 9,
+        "best_validation_acf_error": 0.32170015583000516,
+        "close_return_wasserstein_last_three_range": 2.6153198967253377e-05,
+        "epoch_10_close_return_wasserstein": 0.010158590667123954,
+        "epoch_10_validation_acf_error": 0.6018309844373129,
+        "epoch_1_validation_acf_error": 0.8745564441485228,
+        "epochs_observed": 10,
+        "last_three_acf_error_range": 0.2801308286073077,
+        "training_wall_seconds": 29.337363500148058
+      }
+    },
+    "fixed_epochs": 10,
+    "interpretation": "Ten epochs are a fixed preliminary budget. Learning-curve flattening is reported descriptively; it is not a convergence guarantee.",
+    "total_baseline_cpu_seconds": 82.734375,
+    "total_baseline_wall_seconds": 86.06186700006947
+  }
+}

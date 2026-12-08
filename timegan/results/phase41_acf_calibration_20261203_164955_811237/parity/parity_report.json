@@ -1,0 +1,106 @@
+{
+  "baseline_commit": "49e011c3d49555bb1909f144fad03652ec79e08d",
+  "data_windows_identical": true,
+  "model_configuration": {
+    "batch_size": 128,
+    "device": "cpu",
+    "epochs": 1,
+    "hidden_dim": 4,
+    "logical_loss_weight": 0.0,
+    "num_layers": 2,
+    "recovery_output_activation": "original default sigmoid",
+    "sequence_length": 8,
+    "temporal_loss_weight": 0.0
+  },
+  "note": "Parity uses MinMax-scaled return features fit on training rows only. The original source is loaded from git HEAD in memory; no source file is modified.",
+  "overall_parity_pass": true,
+  "seeds": [
+    {
+      "forward_batch_count": 147,
+      "forward_batch_order_exact": true,
+      "generated_max_absolute_difference": 0.0,
+      "generated_scaled_outputs_exact": true,
+      "initial_parameters_exact": true,
+      "loss_history_exact": true,
+      "optimizer_updates_exact": true,
+      "parity_pass": true,
+      "seed": 17,
+      "torch_rng_after_initialization_exact": true,
+      "torch_rng_after_training_exact": true,
+      "trained_parameters_exact": true,
+      "training_loss_history": {
+        "embedding": [
+          1.5709418682824998
+        ],
+        "joint": [
+          {
+            "discriminator": 1.9662240743637085,
+            "embedder": 1.3799521355401903,
+            "generator": 38.16799790518625
+          }
+        ],
+        "supervised": [
+          0.0038421424992737315
+        ]
+      }
+    },
+    {
+      "forward_batch_count": 147,
+      "forward_batch_order_exact": true,
+      "generated_max_absolute_difference": 0.0,
+      "generated_scaled_outputs_exact": true,
+      "initial_parameters_exact": true,
+      "loss_history_exact": true,
+      "optimizer_updates_exact": true,
+      "parity_pass": true,
+      "seed": 42,
+      "torch_rng_after_initialization_exact": true,
+      "torch_rng_after_training_exact": true,
+      "trained_parameters_exact": true,
+      "training_loss_history": {
+        "embedding": [
+          2.036200069245838
+        ],
+        "joint": [
+          {
+            "discriminator": 1.9173289310364496,
+            "embedder": 1.8202511639822097,
+            "generator": 52.27981458391462
+          }
+        ],
+        "supervised": [
+          0.014931216702929564
+        ]
+      }
+    },
+    {
+      "forward_batch_count": 147,
+      "forward_batch_order_exact": true,
+      "generated_max_absolute_difference": 0.0,
+      "generated_scaled_outputs_exact": true,
+      "initial_parameters_exact": true,
+      "loss_history_exact": true,
+      "optimizer_updates_exact": true,
+      "parity_pass": true,
+      "seed": 73,
+      "torch_rng_after_initialization_exact": true,
+      "torch_rng_after_training_exact": true,
+      "trained_parameters_exact": true,
+      "training_loss_history": {
+        "embedding": [
+          1.7943122670764016
+        ],
+        "joint": [
+          {
+            "discriminator": 1.9131573552177066,
+            "embedder": 1.5517900586128235,
+            "generator": 49.18306296212332
+          }
+        ],
+        "supervised": [
+          0.01848061843996956
+        ]
+      }
+    }
+  ]
+}

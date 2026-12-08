@@ -1,0 +1,35 @@
+{
+  "anchor_policy": "sampled from training closes only; no test close values used",
+  "feature_order": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "fit_rows": 2579,
+  "fit_split": "training only",
+  "mean": [
+    0.0013395779762384941,
+    0.012227283054155741,
+    -0.010516199467400573,
+    0.0009255777434166204,
+    15.79593809929948
+  ],
+  "scale": [
+    0.012482345444637638,
+    0.01630076169561219,
+    0.01713225392177759,
+    0.020395477022738234,
+    0.8022882478296343
+  ],
+  "training_close_max": 606.142639,
+  "training_close_min": 49.681866,
+  "transformed_feature_order": [
+    "Open_Return",
+    "High_Return",
+    "Low_Return",
+    "Close_Return",
+    "Log_Volume"
+  ]
+}

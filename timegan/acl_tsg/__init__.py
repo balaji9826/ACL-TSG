@@ -9,6 +9,8 @@ from .conflicts import (
 )
 from .rules import (
     ConstraintStatus,
+    OHLCV_FIELDS,
+    OHLCV_ORDER_RULES,
     OHLCVValidationReport,
     Rule,
     RuleKind,
@@ -18,11 +20,15 @@ from .rules import (
     evaluate_rule,
     violation_summary,
 )
+from .projection import OHLCVRepairResult, repair_ohlcv
 
 __all__ = [
     "ConflictReport",
     "ConstraintStatus",
     "FeasibilityStatus",
+    "OHLCV_FIELDS",
+    "OHLCV_ORDER_RULES",
+    "OHLCVRepairResult",
     "OHLCVValidationReport",
     "Rule",
     "RuleKind",
@@ -32,6 +38,7 @@ __all__ = [
     "evaluate_ohlcv",
     "evaluate_rule",
     "recommend_resolutions",
+    "repair_ohlcv",
     "verify_rule_change",
     "violation_summary",
 ]

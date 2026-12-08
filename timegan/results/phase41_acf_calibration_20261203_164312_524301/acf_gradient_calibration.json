@@ -1,0 +1,37 @@
+{
+  "coefficients": {
+    "target_gradient_ratio_0.01": 0.7181833947591101,
+    "target_gradient_ratio_0.1": 7.181833947591101
+  },
+  "method": "median coefficient over fixed-seed training-batch gradient probes",
+  "records": [
+    {
+      "base_generator_gradient_norm": 1.0382939370860687,
+      "initial_generator_acf": 0.9731475917299509,
+      "seed": 17,
+      "training_acf_target": 0.023851700198117835,
+      "unweighted_acf_generator_gradient_norm": 0.014457225614835173,
+      "unweighted_gradient_ratio": 0.013924020066426287
+    },
+    {
+      "base_generator_gradient_norm": 0.2495607429919698,
+      "initial_generator_acf": 0.9353694232564292,
+      "seed": 42,
+      "training_acf_target": 0.023851700198117835,
+      "unweighted_acf_generator_gradient_norm": 0.09240143179453518,
+      "unweighted_gradient_ratio": 0.3702562778373697
+    },
+    {
+      "base_generator_gradient_norm": 0.20278330409778123,
+      "initial_generator_acf": 0.990741776343992,
+      "seed": 73,
+      "training_acf_target": 0.023851700198117835,
+      "unweighted_acf_generator_gradient_norm": 0.00029660883901952943,
+      "unweighted_gradient_ratio": 0.001462688658413939
+    }
+  ],
+  "target_gradient_ratios": [
+    0.01,
+    0.1
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "baseline_violations": 14196,
+  "changed_rows": 4368,
+  "changed_values": 5460,
+  "dataset_rows": 3685,
+  "epochs": 1,
+  "feature_mae": {
+    "close": 0.0,
+    "high": 0.37907858903270325,
+    "low": 88.2693193219463,
+    "open": 0.0,
+    "volume": 0.0
+  },
+  "feature_order": [
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Volume"
+  ],
+  "generated_timepoints": 4368,
+  "percentage_violations_removed": 100.0,
+  "repaired_violations": 0,
+  "reproducibility": {
+    "baseline_csv_byte_identical": true,
+    "repaired_csv_byte_identical": true,
+    "same_feature_metrics": true,
+    "same_rule_counts": true
+  },
+  "runtime_seconds": {
+    "first": 6.341197600006126,
+    "repeat": 4.368576799985021
+  },
+  "seed": 42
+}

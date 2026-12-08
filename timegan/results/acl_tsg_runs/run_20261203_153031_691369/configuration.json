@@ -1,0 +1,39 @@
+{
+  "batch_size": 128,
+  "configured_soft_rules": [],
+  "device": "cpu",
+  "epochs": 1,
+  "feature_order": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "hidden_dim": 4,
+  "input_csv": "C:\\Users\\balaj\\ACL-TSG\\timegan\\data\\stock_data.csv",
+  "logical_loss_candidates": [
+    0.0,
+    0.1
+  ],
+  "num_layers": 2,
+  "output_dir": "C:\\Users\\balaj\\ACL-TSG\\timegan\\results\\acl_tsg_runs\\run_20261203_153031_691369",
+  "preprocessing": "OHLCV log-return features plus log1p(volume), StandardScaler fit on training split only",
+  "recovery_output_activation": "linear",
+  "row_order": "CSV source order; date direction unverified because no date column",
+  "seed": 42,
+  "selected_logical_loss_weight": 0.0,
+  "sequence_length": 8,
+  "smooth_hinge_tau": 0.1,
+  "software_versions": {
+    "numpy": "2.5.0",
+    "pandas": "3.0.3",
+    "python": "3.14.0",
+    "scikit_learn": "1.9.0",
+    "torch": "2.13.0+cpu"
+  },
+  "timegan_training_objective": "original TimeGAN objective with default-off logical loss; candidate weights selected on validation only",
+  "train_ratio": 0.7,
+  "validation_logic_weight": 1.0,
+  "validation_ratio": 0.15
+}
