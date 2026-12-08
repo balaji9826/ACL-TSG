@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import csv
 from dataclasses import asdict
 import hashlib
 import json
+import logging
+import math
 from pathlib import Path
+import re
 import sys
 from typing import Any
 from uuid import uuid4
 
 import pandas as pd
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -43,11 +48,14 @@ from backend.app.schemas import (  # noqa: E402
     ConflictScanListResponse,
     ConflictScanRecord,
     ConflictScanRequest,
+    DatasetDeleteResponse,
+    DatasetDependenciesResponse,
     DatasetListResponse,
     DatasetRecord,
     DatasetUploadResponse,
     ExperimentHistoryListResponse,
     ExperimentHistoryRecord,
+    GeneratedPreviewResponse,
     GenerationJobDetailResponse,
     GenerationJobListResponse,
     GenerationJobRecord,
@@ -56,6 +64,7 @@ from backend.app.schemas import (  # noqa: E402
     HealthResponse,
     HistoricalPhaseSummary,
     HistoricalResearchResponse,
+    JobCancelResponse,
     RuleDeleteResponse,
     RuleInput,
     RuleListResponse,
@@ -69,6 +78,140 @@ DEFAULT_UPLOAD_DIR = REPO_ROOT / "storage" / "uploads"
 FRONTEND_DIR = REPO_ROOT / "frontend"
 SAMPLE_STOCK_CSV = TIMEGAN_DIR / "data" / "stock_data.csv"
 MAX_FILE_SIZE = 500 * 1024 * 1024
+logger = logging.getLogger("acl_tsg.api")
+
+
+def _sanitize_client_message(message: str) -> str:
+    """Strip local repository and OS filesystem paths from error details."""
+    cleaned = str(message).replace(str(REPO_ROOT), "<workspace>")
+    cleaned = re.sub(r"[A-Za-z]:\\[^\s'\";]+", "<path>", cleaned)
+    cleaned = re.sub(r"/(?:Users|home|tmp|var|etc|opt|srv)/[^\s'\";]+", "<path>", cleaned)
+    return cleaned
+
+
+def _read_bounded_generated_preview_sync(
+    *,
+    csv_path: Path,
+    job_id: str,
+    artifact: str,
+    available_preview_artifacts: list[str],
+    offset: int,
+    limit: int,
+    sequence_id: int | None,
+) -> dict[str, Any]:
+    """Stream generated CSV rows in bounded memory for table pagination and sequence plotting."""
+    rows: list[dict[str, Any]] = []
+    sequence_ids: list[int] = []
+    seen_sequences: set[int] = set()
+    selected_seq: int | None = sequence_id
+    chart_series: list[dict[str, Any]] = []
+    columns: list[str] = []
+    total_rows = 0
+
+    def _parse_cell(val: str | None) -> Any:
+        if val is None or val == "":
+            return None
+        try:
+            num = float(val)
+            if not math.isfinite(num):
+                return None
+            if float(int(num)) == num and ("." not in val and "e" not in val.lower()):
+                return int(num)
+            return num
+        except ValueError:
+            return val
+
+    with csv_path.open("r", encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        columns = list(reader.fieldnames or [])
+        seq_col = next((c for c in columns if c.strip().lower() == "sequence_id"), None)
+        step_col = next((c for c in columns if c.strip().lower() == "time_step"), None)
+
+        for idx, raw_row in enumerate(reader):
+            total_rows += 1
+            parsed_row = {col: _parse_cell(raw_row.get(col)) for col in columns}
+            row_seq: int | None = None
+            if seq_col is not None and parsed_row.get(seq_col) is not None:
+                try:
+                    row_seq = int(parsed_row[seq_col])
+                    if row_seq not in seen_sequences and len(sequence_ids) < 500:
+                        seen_sequences.add(row_seq)
+                        sequence_ids.append(row_seq)
+                    if selected_seq is None:
+                        selected_seq = row_seq
+                except (TypeError, ValueError):
+                    row_seq = None
+
+            if offset <= idx < offset + limit:
+                rows.append(parsed_row)
+
+            matches_seq = (
+                row_seq == selected_seq
+                if seq_col is not None and selected_seq is not None
+                else idx < 256
+            )
+            if matches_seq and len(chart_series) < 256:
+                chart_series.append(
+                    {
+                        "time_step": parsed_row.get(step_col) if step_col else idx,
+                        "open": parsed_row.get("open", parsed_row.get("Open")),
+                        "high": parsed_row.get("high", parsed_row.get("High")),
+                        "low": parsed_row.get("low", parsed_row.get("Low")),
+                        "close": parsed_row.get("close", parsed_row.get("Close")),
+                        "volume": parsed_row.get("volume", parsed_row.get("Volume")),
+                    }
+                )
+
+    return {
+        "job_id": job_id,
+        "artifact": artifact,
+        "available_preview_artifacts": available_preview_artifacts,
+        "total_rows": total_rows,
+        "offset": offset,
+        "limit": limit,
+        "columns": columns,
+        "rows": rows,
+        "sequence_ids": sequence_ids,
+        "selected_sequence_id": selected_seq,
+        "chart_series": chart_series,
+    }
+
+
+def _process_uploaded_dataset_sync(
+    *,
+    db: ACLTSGDatabase,
+    saved_path: Path,
+    safe_name: str,
+    total_size: int,
+) -> dict[str, Any]:
+    """Parse, validate, hash, and persist an uploaded dataset synchronously."""
+    separator = "\t" if saved_path.suffix.lower() == ".tsv" else ","
+    frame = pd.read_csv(saved_path, sep=separator)
+    if frame.empty or len(frame.columns) == 0:
+        raise ValueError("The dataset contains no data.")
+
+    analysis = analyze_ohlcv_dataframe(frame, is_sample_stock=False)
+    file_hash = _sha256_file(saved_path)
+    return db.create_dataset(
+        filename=safe_name,
+        stored_path=saved_path,
+        source_type="upload",
+        file_size_bytes=total_size,
+        sha256=file_hash,
+        row_count=analysis["row_count"],
+        column_count=analysis["column_count"],
+        ohlcv_compatible=analysis["ohlcv_compatible"],
+        missing_values=analysis["missing_values"],
+        missing_percentage=analysis["missing_percentage"],
+        has_timestamp=analysis["has_timestamp"],
+        timestamp_column=analysis["timestamp_column"],
+        columns=analysis["columns"],
+        column_stats=analysis["column_stats"],
+        preview=analysis["preview"],
+        quality=analysis["quality"],
+        ohlcv_mapping=analysis["ohlcv_mapping"],
+        validation=analysis["validation"],
+    )
 
 
 def _sha256_file(path: Path) -> str:
@@ -313,23 +456,31 @@ def create_app(
 
     @application.exception_handler(DatabaseNotFoundError)
     async def handle_not_found(_request: Request, exc: DatabaseNotFoundError):
-        return JSONResponse(status_code=404, content={"detail": str(exc)})
+        return JSONResponse(status_code=404, content={"detail": _sanitize_client_message(str(exc))})
 
     @application.exception_handler(DatabaseArtifactMissingError)
     async def handle_artifact_missing(_request: Request, exc: DatabaseArtifactMissingError):
-        return JSONResponse(status_code=404, content={"detail": str(exc)})
+        logger.warning("Requested artifact missing: %s", exc)
+        return JSONResponse(status_code=404, content={"detail": _sanitize_client_message(str(exc))})
 
     @application.exception_handler(DatabaseConflictError)
     async def handle_conflict(_request: Request, exc: DatabaseConflictError):
-        return JSONResponse(status_code=409, content={"detail": str(exc)})
+        return JSONResponse(status_code=409, content={"detail": _sanitize_client_message(str(exc))})
 
     @application.exception_handler(DatabaseError)
     async def handle_db_error(_request: Request, exc: DatabaseError):
-        return JSONResponse(status_code=500, content={"detail": str(exc)})
+        logger.exception("Database operation failed: %s", exc)
+        return JSONResponse(status_code=500, content={"detail": "Database operation failed."})
 
     @application.exception_handler(ValueError)
     async def handle_value_error(_request: Request, exc: ValueError):
-        return JSONResponse(status_code=400, content={"detail": str(exc)})
+        logger.warning("Request validation error: %s", exc)
+        return JSONResponse(status_code=400, content={"detail": _sanitize_client_message(str(exc))})
+
+    @application.exception_handler(Exception)
+    async def handle_unexpected_error(_request: Request, exc: Exception):
+        logger.exception("Unhandled application error: %s", exc)
+        return JSONResponse(status_code=500, content={"detail": "Internal server error."})
 
     def get_db(request: Request) -> ACLTSGDatabase:
         return request.app.state.db
@@ -388,13 +539,7 @@ def create_app(
     def health_check(request: Request) -> HealthResponse:
         db = get_db(request)
         version = db.get_schema_version()
-        counts = HealthCounts(
-            datasets=len(db.list_datasets(limit=10000)),
-            rules=len(db.list_rules()),
-            conflict_scans=len(db.list_conflict_scans(limit=10000)),
-            generation_jobs=len(db.list_generation_jobs(limit=10000)),
-            experiment_history=len(db.list_experiment_history(limit=10000)),
-        )
+        counts = HealthCounts(**db.get_table_counts())
         return HealthResponse(
             status="healthy",
             service="ACL-TSG Backend",
@@ -435,36 +580,17 @@ def create_app(
                             status_code=413,
                             detail="File exceeds the 500 MB limit.",
                         )
-                    output.write(chunk)
+                    await run_in_threadpool(output.write, chunk)
 
             if total_size == 0:
                 raise HTTPException(status_code=400, detail="The uploaded file is empty.")
 
-            separator = "\t" if saved_path.suffix.lower() == ".tsv" else ","
-            frame = pd.read_csv(saved_path, sep=separator)
-            if frame.empty or len(frame.columns) == 0:
-                raise HTTPException(status_code=400, detail="The dataset contains no data.")
-
-            analysis = analyze_ohlcv_dataframe(frame, is_sample_stock=False)
-            record = db.create_dataset(
-                filename=safe_name,
-                stored_path=saved_path,
-                source_type="upload",
-                file_size_bytes=total_size,
-                sha256=_sha256_file(saved_path),
-                row_count=analysis["row_count"],
-                column_count=analysis["column_count"],
-                ohlcv_compatible=analysis["ohlcv_compatible"],
-                missing_values=analysis["missing_values"],
-                missing_percentage=analysis["missing_percentage"],
-                has_timestamp=analysis["has_timestamp"],
-                timestamp_column=analysis["timestamp_column"],
-                columns=analysis["columns"],
-                column_stats=analysis["column_stats"],
-                preview=analysis["preview"],
-                quality=analysis["quality"],
-                ohlcv_mapping=analysis["ohlcv_mapping"],
-                validation=analysis["validation"],
+            record = await run_in_threadpool(
+                _process_uploaded_dataset_sync,
+                db=db,
+                saved_path=saved_path,
+                safe_name=safe_name,
+                total_size=total_size,
             )
             return DatasetUploadResponse(
                 **record,
@@ -476,11 +602,26 @@ def create_app(
         except HTTPException:
             saved_path.unlink(missing_ok=True)
             raise
-        except Exception as error:
+        except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError, ValueError) as error:
             saved_path.unlink(missing_ok=True)
+            logger.warning("Dataset upload validation failed for %s: %s", safe_name, error)
             raise HTTPException(
                 status_code=400,
-                detail=f"Could not process dataset: {error}",
+                detail=_sanitize_client_message(f"Could not process dataset: {error}"),
+            )
+        except DatabaseError as error:
+            saved_path.unlink(missing_ok=True)
+            logger.exception("Database failure while saving uploaded dataset %s: %s", safe_name, error)
+            raise HTTPException(
+                status_code=500,
+                detail="Database operation failed while saving dataset.",
+            )
+        except Exception as error:
+            saved_path.unlink(missing_ok=True)
+            logger.exception("Unexpected error processing dataset upload %s: %s", safe_name, error)
+            raise HTTPException(
+                status_code=500,
+                detail="Dataset upload failed due to an internal server error.",
             )
         finally:
             await file.close()
@@ -530,6 +671,19 @@ def create_app(
     def get_dataset(request: Request, dataset_id: str) -> DatasetRecord:
         row = get_db(request).get_dataset(dataset_id)
         return DatasetRecord(**row)
+
+    @application.get("/api/datasets/{dataset_id}/dependencies", response_model=DatasetDependenciesResponse)
+    def get_dataset_dependencies(request: Request, dataset_id: str) -> DatasetDependenciesResponse:
+        deps = get_db(request).get_dataset_dependencies(dataset_id)
+        return DatasetDependenciesResponse(**deps)
+
+    @application.delete("/api/datasets/{dataset_id}", response_model=DatasetDeleteResponse)
+    def delete_dataset(request: Request, dataset_id: str) -> DatasetDeleteResponse:
+        deleted = get_db(request).delete_dataset(
+            dataset_id,
+            allowed_upload_dir=request.app.state.upload_dir,
+        )
+        return DatasetDeleteResponse(**deleted)
 
     # ------------------------------------------------------------------
     # Rules & Conflict Scans
@@ -644,6 +798,11 @@ def create_app(
             candidate,
             price_floor=payload.price_floor,
         )
+        recommendations = recommend_resolutions(
+            updated_rules,
+            report,
+            price_floor=payload.price_floor,
+        )
         applied = False
         if payload.apply:
             db.upsert_rule(
@@ -659,12 +818,26 @@ def create_app(
                 enabled=candidate.enabled,
                 description=payload.changed_rule.description.strip(),
             )
+            db.record_conflict_scan(
+                status=report.status.value,
+                can_train=report.can_train,
+                hard_conflicts=[asdict(item) for item in report.hard_conflicts],
+                soft_tradeoffs=[asdict(item) for item in report.soft_tradeoffs],
+                unknown_rule_ids=list(report.unknown_rule_ids),
+                recommendations=[asdict(item) for item in recommendations],
+                rules_snapshot=[serialize_rule(rule) for rule in updated_rules],
+                price_floor=payload.price_floor,
+            )
             applied = True
         return VerifyRuleChangeResponse(
             verified=True,
             applied=applied,
             status=report.status.value,
             can_train=report.can_train,
+            hard_conflicts=[asdict(item) for item in report.hard_conflicts],
+            soft_tradeoffs=[asdict(item) for item in report.soft_tradeoffs],
+            unknown_rule_ids=list(report.unknown_rule_ids),
+            recommendations=[asdict(item) for item in recommendations],
             rules=[serialize_rule(rule) for rule in updated_rules],
         )
 
@@ -683,41 +856,75 @@ def create_app(
     @application.get("/api/jobs", response_model=GenerationJobListResponse)
     def list_generation_jobs(request: Request, limit: int = 50) -> GenerationJobListResponse:
         rows = get_db(request).list_generation_jobs(limit=limit)
+        manager = get_job_manager(request)
         return GenerationJobListResponse(
-            jobs=[GenerationJobDetailResponse(**row) for row in rows],
+            jobs=[
+                GenerationJobDetailResponse(
+                    **row,
+                    cancellation_requested=manager.is_cancellation_requested(row["id"]),
+                )
+                for row in rows
+            ],
             total=len(rows),
         )
 
     @application.get("/api/jobs/{job_id}", response_model=GenerationJobDetailResponse)
     def get_generation_job(request: Request, job_id: str) -> GenerationJobDetailResponse:
         db = get_db(request)
+        manager = get_job_manager(request)
         job = db.get_generation_job(job_id)
         available_artifacts: list[str] = []
         report_payload: dict[str, Any] | None = None
         try:
             result = db.get_generation_result_by_job(job_id)
-            artifact_map = {
-                "baseline": result.get("baseline_csv_path"),
-                "repaired": result.get("repaired_csv_path"),
-                "report": result.get("report_json_path"),
-                "config": result.get("config_json_path"),
-                "scaler": result.get("scaler_json_path"),
-                "acl": result.get("acl_csv_path"),
-                "acl_repaired": result.get("acl_repaired_csv_path"),
-            }
-            for key, raw_path in artifact_map.items():
-                if raw_path and Path(raw_path).is_file():
-                    available_artifacts.append(key)
+            available_artifacts = db.available_result_artifacts(job_id)
             if "report" in available_artifacts:
-                report_payload = _read_json_if_file(Path(result["report_json_path"]))
+                report_payload = db.read_result_report(job_id)
         except DatabaseNotFoundError:
             result = None
         return GenerationJobDetailResponse(
             **job,
+            cancellation_requested=manager.is_cancellation_requested(job_id),
             result=result,
             report=report_payload,
             available_artifacts=available_artifacts,
         )
+
+    @application.post("/api/jobs/{job_id}/cancel", response_model=JobCancelResponse)
+    def cancel_generation_job(request: Request, job_id: str) -> JobCancelResponse:
+        cancelled = get_job_manager(request).cancel_job(job_id)
+        return JobCancelResponse(**cancelled)
+
+    @application.get("/api/jobs/{job_id}/preview", response_model=GeneratedPreviewResponse)
+    async def preview_generation_artifact(
+        request: Request,
+        job_id: str,
+        artifact: str = Query("repaired"),
+        offset: int = Query(0, ge=0),
+        limit: int = Query(25, ge=1, le=100),
+        sequence_id: int | None = Query(None, ge=0),
+    ) -> GeneratedPreviewResponse:
+        preview_keys = ("baseline", "repaired", "acl", "acl_repaired")
+        if artifact not in preview_keys:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Preview artifact must be one of {list(preview_keys)}.",
+            )
+        db = get_db(request)
+        all_avail = db.available_result_artifacts(job_id)
+        available_preview = [key for key in preview_keys if key in all_avail]
+        csv_path = db.resolve_result_artifact(job_id, artifact)
+        payload = await run_in_threadpool(
+            _read_bounded_generated_preview_sync,
+            csv_path=csv_path,
+            job_id=job_id,
+            artifact=artifact,
+            available_preview_artifacts=available_preview,
+            offset=offset,
+            limit=limit,
+            sequence_id=sequence_id,
+        )
+        return GeneratedPreviewResponse(**payload)
 
     @application.get("/api/jobs/{job_id}/artifacts/{artifact_key}", include_in_schema=True)
     def download_job_artifact(request: Request, job_id: str, artifact_key: str):

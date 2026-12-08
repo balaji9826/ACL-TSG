@@ -194,9 +194,79 @@ CREATE INDEX IF NOT EXISTS idx_experiment_history_category_created
 class ACLTSGDatabase:
     """Thread-safe parameterized SQLite persistence manager for ACL-TSG."""
 
-    def __init__(self, db_path: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        db_path: str | Path | None = None,
+        *,
+        base_dir: str | Path | None = None,
+    ) -> None:
+        self.base_dir = (Path(base_dir) if base_dir is not None else REPO_ROOT).expanduser().resolve()
         self.db_path = Path(db_path) if db_path is not None else DEFAULT_DB_PATH
         self.db_path = self.db_path.expanduser().resolve()
+
+    def _validate_raw_path_text(self, raw_value: str) -> None:
+        if not raw_value or "\x00" in raw_value:
+            raise ValueError("Artifact path is empty or contains invalid characters.")
+        normalized = raw_value.replace("\\", "/")
+        parts = Path(normalized).parts
+        if ".." in parts:
+            raise ValueError("Unsafe path traversal ('..') is not permitted.")
+
+    def _to_stored_path(self, raw_path: str | Path) -> str:
+        """Convert an input path to a safe POSIX path relative to ``base_dir`` when inside it."""
+        raw_str = str(raw_path)
+        self._validate_raw_path_text(raw_str)
+        candidate = Path(raw_str).expanduser()
+        resolved = (
+            (self.base_dir / candidate).resolve()
+            if not candidate.is_absolute()
+            else candidate.resolve()
+        )
+        try:
+            rel = resolved.relative_to(self.base_dir)
+            return rel.as_posix()
+        except ValueError:
+            return str(resolved)
+
+    def _resolve_stored_path(self, stored_value: str | Path) -> Path:
+        """Resolve a stored relative or legacy absolute path safely without allowing traversal."""
+        raw_str = str(stored_value)
+        self._validate_raw_path_text(raw_str)
+        normalized = raw_str.replace("\\", "/")
+        candidate = Path(normalized)
+        if not candidate.is_absolute():
+            resolved = (self.base_dir / candidate).resolve()
+            try:
+                resolved.relative_to(self.base_dir)
+            except ValueError as exc:
+                raise ValueError("Relative artifact path escapes the configured base directory.") from exc
+            return resolved
+
+        resolved = candidate.expanduser().resolve()
+        if resolved.exists():
+            return resolved
+
+        # Legacy Windows/POSIX absolute paths saved before Stage A remain portable if moved.
+        lower = normalized.lower()
+        for anchor in ("/storage/", "/timegan/"):
+            idx = lower.find(anchor)
+            if idx != -1:
+                suffix = normalized[idx + 1 :]
+                fallback = (self.base_dir / suffix).resolve()
+                try:
+                    fallback.relative_to(self.base_dir)
+                except ValueError:
+                    continue
+                if fallback.exists():
+                    return fallback
+        return resolved
+
+    def _to_display_path(self, stored_value: str | Path) -> str:
+        resolved = self._resolve_stored_path(stored_value)
+        try:
+            return resolved.relative_to(self.base_dir).as_posix()
+        except ValueError:
+            return str(resolved)
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
@@ -294,6 +364,20 @@ class ACLTSGDatabase:
             ).fetchall()
             return [str(row["name"]) for row in rows]
 
+    def get_table_counts(self) -> dict[str, int]:
+        tables = (
+            "datasets",
+            "rules",
+            "conflict_scans",
+            "generation_jobs",
+            "experiment_history",
+        )
+        with self._connection() as conn:
+            return {
+                table: int(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+                for table in tables
+            }
+
     # ------------------------------------------------------------------
     # Datasets & Metadata
     # ------------------------------------------------------------------
@@ -321,7 +405,7 @@ class ACLTSGDatabase:
         validation: Mapping[str, Any] | None = None,
         dataset_id: str | None = None,
     ) -> dict[str, Any]:
-        resolved_path = str(Path(stored_path).expanduser().resolve())
+        resolved_path = self._to_stored_path(stored_path)
         record_id = dataset_id or uuid4().hex
         now = _utc_now_iso()
         with self._connection() as conn:
@@ -371,12 +455,12 @@ class ACLTSGDatabase:
         return self.get_dataset(record_id)
 
     def _hydrate_dataset(self, row: sqlite3.Row) -> dict[str, Any]:
-        stored_path = str(row["stored_path"])
+        resolved_path = self._resolve_stored_path(row["stored_path"])
         return {
             "id": row["id"],
             "filename": row["filename"],
-            "stored_path": stored_path,
-            "file_exists": Path(stored_path).is_file(),
+            "stored_path": self._to_display_path(resolved_path),
+            "file_exists": resolved_path.is_file(),
             "source_type": row["source_type"],
             "file_size_bytes": int(row["file_size_bytes"]),
             "sha256": row["sha256"],
@@ -414,7 +498,8 @@ class ACLTSGDatabase:
             return self._hydrate_dataset(row)
 
     def get_dataset_by_path(self, stored_path: str | Path) -> dict[str, Any] | None:
-        resolved_path = str(Path(stored_path).expanduser().resolve())
+        preferred = self._to_stored_path(stored_path)
+        legacy_abs = str(Path(stored_path).expanduser().resolve())
         with self._connection() as conn:
             row = conn.execute(
                 """
@@ -422,9 +507,9 @@ class ACLTSGDatabase:
                        m.quality_json, m.ohlcv_mapping_json, m.validation_json, m.updated_at
                 FROM datasets d
                 JOIN dataset_metadata m ON m.dataset_id = d.id
-                WHERE d.stored_path = ?
+                WHERE d.stored_path IN (?, ?)
                 """,
-                (resolved_path,),
+                (preferred, legacy_abs),
             ).fetchone()
             return self._hydrate_dataset(row) if row is not None else None
 
@@ -444,13 +529,116 @@ class ACLTSGDatabase:
             return [self._hydrate_dataset(row) for row in rows]
 
     def verify_dataset_file(self, dataset_id: str) -> Path:
-        dataset = self.get_dataset(dataset_id)
-        path = Path(dataset["stored_path"])
+        with self._connection() as conn:
+            row = conn.execute("SELECT stored_path FROM datasets WHERE id = ?", (dataset_id,)).fetchone()
+            if row is None:
+                raise DatabaseNotFoundError(f"Dataset not found: {dataset_id}")
+            path = self._resolve_stored_path(row["stored_path"])
         if not path.is_file():
             raise DatabaseArtifactMissingError(
-                f"Dataset file for {dataset_id} is missing on disk: {path}"
+                f"Dataset file for {dataset_id} is missing on disk."
             )
         return path
+
+    def get_dataset_dependencies(self, dataset_id: str) -> dict[str, Any]:
+        with self._connection() as conn:
+            ds_row = conn.execute("SELECT id, filename FROM datasets WHERE id = ?", (dataset_id,)).fetchone()
+            if ds_row is None:
+                raise DatabaseNotFoundError(f"Dataset not found: {dataset_id}")
+            job_rows = conn.execute(
+                "SELECT id, status FROM generation_jobs WHERE dataset_id = ? ORDER BY created_at DESC",
+                (dataset_id,),
+            ).fetchall()
+            exp_rows = conn.execute(
+                "SELECT id FROM experiment_history WHERE dataset_id = ? ORDER BY created_at DESC",
+                (dataset_id,),
+            ).fetchall()
+        job_ids = [str(row["id"]) for row in job_rows]
+        active_job_ids = [str(row["id"]) for row in job_rows if row["status"] in ("queued", "running")]
+        experiment_ids = [str(row["id"]) for row in exp_rows]
+        return {
+            "dataset_id": dataset_id,
+            "filename": str(ds_row["filename"]),
+            "job_ids": job_ids,
+            "active_job_ids": active_job_ids,
+            "experiment_ids": experiment_ids,
+            "can_delete": len(job_ids) == 0 and len(experiment_ids) == 0,
+        }
+
+    def delete_dataset(
+        self,
+        dataset_id: str,
+        *,
+        allowed_upload_dir: str | Path | None = None,
+    ) -> dict[str, Any]:
+        deleted_file = False
+        file_to_unlink: Path | None = None
+        allowed_dir_resolved = (
+            Path(allowed_upload_dir).expanduser().resolve() if allowed_upload_dir is not None else None
+        )
+
+        with self._connection() as conn:
+            ds_row = conn.execute(
+                "SELECT id, filename, stored_path, source_type FROM datasets WHERE id = ?",
+                (dataset_id,),
+            ).fetchone()
+            if ds_row is None:
+                raise DatabaseNotFoundError(f"Dataset not found: {dataset_id}")
+
+            job_count = int(
+                conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM generation_jobs WHERE dataset_id = ?",
+                    (dataset_id,),
+                ).fetchone()["cnt"]
+            )
+            exp_count = int(
+                conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM experiment_history WHERE dataset_id = ?",
+                    (dataset_id,),
+                ).fetchone()["cnt"]
+            )
+            if job_count > 0 or exp_count > 0:
+                raise DatabaseConflictError(
+                    f"Dataset '{ds_row['filename']}' cannot be deleted because it is referenced by "
+                    f"{job_count} generation job(s) and {exp_count} experiment record(s)."
+                )
+
+            shared_refs = int(
+                conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM datasets WHERE stored_path = ? AND id != ?",
+                    (ds_row["stored_path"], dataset_id),
+                ).fetchone()["cnt"]
+            )
+            conn.execute("DELETE FROM datasets WHERE id = ?", (dataset_id,))
+
+            if ds_row["source_type"] == "upload" and shared_refs == 0:
+                try:
+                    candidate = self._resolve_stored_path(ds_row["stored_path"])
+                    if candidate.is_file():
+                        if allowed_dir_resolved is None:
+                            file_to_unlink = candidate
+                        else:
+                            try:
+                                candidate.resolve().relative_to(allowed_dir_resolved)
+                                file_to_unlink = candidate
+                            except ValueError:
+                                file_to_unlink = None
+                except ValueError:
+                    file_to_unlink = None
+
+        if file_to_unlink is not None:
+            try:
+                file_to_unlink.unlink(missing_ok=True)
+                deleted_file = True
+            except OSError:
+                deleted_file = False
+
+        return {
+            "deleted": True,
+            "dataset_id": dataset_id,
+            "filename": str(ds_row["filename"]),
+            "deleted_file": deleted_file,
+        }
 
     # ------------------------------------------------------------------
     # Rules & Configurations
@@ -629,6 +817,16 @@ class ACLTSGDatabase:
     # Generation Jobs & Results
     # ------------------------------------------------------------------
 
+    ARTIFACT_COLUMN_MAP: dict[str, str] = {
+        "baseline": "baseline_csv_path",
+        "repaired": "repaired_csv_path",
+        "report": "report_json_path",
+        "config": "config_json_path",
+        "scaler": "scaler_json_path",
+        "acl": "acl_csv_path",
+        "acl_repaired": "acl_repaired_csv_path",
+    }
+
     def create_generation_job(
         self,
         *,
@@ -642,7 +840,7 @@ class ACLTSGDatabase:
         self.verify_dataset_file(dataset_id)
         record_id = job_id or f"job_{uuid4().hex[:12]}"
         now = _utc_now_iso()
-        resolved_output = str(Path(output_dir).expanduser().resolve()) if output_dir else None
+        resolved_output = self._to_stored_path(output_dir) if output_dir else None
         with self._connection() as conn:
             if max_active_jobs is not None:
                 active_count = int(
@@ -695,7 +893,7 @@ class ACLTSGDatabase:
             new_pct = float(progress_pct) if progress_pct is not None else float(row["progress_pct"])
             new_msg = progress_message if progress_message is not None else row["progress_message"]
             new_out = (
-                str(Path(output_dir).expanduser().resolve())
+                self._to_stored_path(output_dir)
                 if output_dir is not None
                 else row["output_dir"]
             )
@@ -727,6 +925,13 @@ class ACLTSGDatabase:
         return self.get_generation_job(job_id)
 
     def _hydrate_job(self, row: sqlite3.Row) -> dict[str, Any]:
+        raw_out = row["output_dir"]
+        display_out: str | None = None
+        if raw_out:
+            try:
+                display_out = self._to_display_path(raw_out)
+            except ValueError:
+                display_out = str(raw_out)
         return {
             "id": row["id"],
             "dataset_id": row["dataset_id"],
@@ -736,7 +941,7 @@ class ACLTSGDatabase:
             "config": _json_loads(row["config_json"], {}),
             "progress_pct": float(row["progress_pct"]),
             "progress_message": row["progress_message"],
-            "output_dir": row["output_dir"],
+            "output_dir": display_out,
             "log_text": row["log_text"],
             "error_message": row["error_message"],
             "created_at": row["created_at"],
@@ -782,6 +987,68 @@ class ACLTSGDatabase:
             )
             return int(cur.rowcount)
 
+    def cancel_job_if_queued(
+        self,
+        job_id: str,
+        *,
+        reason: str = "Cancelled by user before execution started.",
+    ) -> dict[str, Any] | None:
+        now = _utc_now_iso()
+        with self._connection() as conn:
+            row = conn.execute("SELECT * FROM generation_jobs WHERE id = ?", (job_id,)).fetchone()
+            if row is None:
+                raise DatabaseNotFoundError(f"Generation job not found: {job_id}")
+            if row["status"] != "queued":
+                return None
+            new_log = f"{row['log_text']}\n[runner] {reason}".lstrip("\n")
+            conn.execute(
+                """
+                UPDATE generation_jobs
+                SET status = 'cancelled',
+                    progress_message = 'Cancelled before execution',
+                    error_message = ?,
+                    log_text = ?,
+                    completed_at = ?
+                WHERE id = ? AND status = 'queued'
+                """,
+                (reason, new_log, now, job_id),
+            )
+        return self.get_generation_job(job_id)
+
+    def mark_job_cancelled(
+        self,
+        job_id: str,
+        *,
+        progress_message: str = "Cancelled at checkpoint",
+        error_message: str | None = "Cancelled by user.",
+        log_append: str | None = None,
+    ) -> dict[str, Any]:
+        now = _utc_now_iso()
+        with self._connection() as conn:
+            row = conn.execute("SELECT * FROM generation_jobs WHERE id = ?", (job_id,)).fetchone()
+            if row is None:
+                raise DatabaseNotFoundError(f"Generation job not found: {job_id}")
+            if row["status"] in ("completed", "failed"):
+                raise DatabaseConflictError(f"Cannot cancel job in terminal state '{row['status']}'.")
+            if row["status"] == "cancelled":
+                return self._hydrate_job(row)
+            new_log = row["log_text"]
+            if log_append:
+                new_log = f"{new_log}\n{log_append}".lstrip("\n")
+            conn.execute(
+                """
+                UPDATE generation_jobs
+                SET status = 'cancelled',
+                    progress_message = ?,
+                    error_message = ?,
+                    log_text = ?,
+                    completed_at = COALESCE(completed_at, ?)
+                WHERE id = ? AND status IN ('queued', 'running')
+                """,
+                (progress_message, error_message, new_log, now, job_id),
+            )
+        return self.get_generation_job(job_id)
+
     def record_generation_result(
         self,
         *,
@@ -805,30 +1072,47 @@ class ACLTSGDatabase:
         summary: Mapping[str, Any],
         result_id: str | None = None,
     ) -> dict[str, Any]:
-        required_paths = {
-            "baseline_csv_path": Path(baseline_csv_path).expanduser().resolve(),
-            "repaired_csv_path": Path(repaired_csv_path).expanduser().resolve(),
-            "report_json_path": Path(report_json_path).expanduser().resolve(),
-            "config_json_path": Path(config_json_path).expanduser().resolve(),
-            "scaler_json_path": Path(scaler_json_path).expanduser().resolve(),
+        required_inputs = {
+            "baseline_csv_path": baseline_csv_path,
+            "repaired_csv_path": repaired_csv_path,
+            "report_json_path": report_json_path,
+            "config_json_path": config_json_path,
+            "scaler_json_path": scaler_json_path,
         }
-        for label, path in required_paths.items():
-            if not path.is_file():
-                raise DatabaseArtifactMissingError(f"Required artifact {label} not found on disk: {path}")
+        required_stored: dict[str, str] = {}
+        for label, raw_value in required_inputs.items():
+            stored = self._to_stored_path(raw_value)
+            resolved = self._resolve_stored_path(stored)
+            if not resolved.is_file():
+                raise DatabaseArtifactMissingError(f"Required artifact '{label}' was not found on disk.")
+            required_stored[label] = stored
 
-        optional_paths = {
-            "acl_csv_path": Path(acl_csv_path).expanduser().resolve() if acl_csv_path else None,
-            "acl_repaired_csv_path": (
-                Path(acl_repaired_csv_path).expanduser().resolve() if acl_repaired_csv_path else None
-            ),
+        optional_inputs = {
+            "acl_csv_path": acl_csv_path,
+            "acl_repaired_csv_path": acl_repaired_csv_path,
         }
-        for label, path in optional_paths.items():
-            if path is not None and not path.is_file():
-                raise DatabaseArtifactMissingError(f"Optional artifact {label} not found on disk: {path}")
+        optional_stored: dict[str, str | None] = {}
+        for label, raw_value in optional_inputs.items():
+            if not raw_value:
+                optional_stored[label] = None
+                continue
+            stored = self._to_stored_path(raw_value)
+            resolved = self._resolve_stored_path(stored)
+            if not resolved.is_file():
+                raise DatabaseArtifactMissingError(f"Optional artifact '{label}' was not found on disk.")
+            optional_stored[label] = stored
 
         record_id = result_id or f"res_{uuid4().hex[:12]}"
         now = _utc_now_iso()
         with self._connection() as conn:
+            job_row = conn.execute(
+                "SELECT status FROM generation_jobs WHERE id = ?",
+                (job_id,),
+            ).fetchone()
+            if job_row is None:
+                raise DatabaseNotFoundError(f"Generation job not found: {job_id}")
+            if job_row["status"] == "cancelled":
+                raise DatabaseConflictError(f"Cannot record generation result for cancelled job {job_id}.")
             conn.execute(
                 """
                 INSERT INTO generation_results (
@@ -842,13 +1126,13 @@ class ACLTSGDatabase:
                 (
                     record_id,
                     job_id,
-                    str(required_paths["baseline_csv_path"]),
-                    str(required_paths["repaired_csv_path"]),
-                    str(required_paths["report_json_path"]),
-                    str(required_paths["config_json_path"]),
-                    str(required_paths["scaler_json_path"]),
-                    str(optional_paths["acl_csv_path"]) if optional_paths["acl_csv_path"] else None,
-                    str(optional_paths["acl_repaired_csv_path"]) if optional_paths["acl_repaired_csv_path"] else None,
+                    required_stored["baseline_csv_path"],
+                    required_stored["repaired_csv_path"],
+                    required_stored["report_json_path"],
+                    required_stored["config_json_path"],
+                    required_stored["scaler_json_path"],
+                    optional_stored["acl_csv_path"],
+                    optional_stored["acl_repaired_csv_path"],
                     int(generated_sequences),
                     int(sequence_length),
                     int(generated_timepoints),
@@ -864,17 +1148,25 @@ class ACLTSGDatabase:
             )
         return self.get_generation_result_by_job(job_id)
 
+    def _safe_display_optional_path(self, raw_value: str | None) -> str | None:
+        if not raw_value:
+            return None
+        try:
+            return self._to_display_path(raw_value)
+        except ValueError:
+            return str(raw_value)
+
     def _hydrate_result(self, row: sqlite3.Row) -> dict[str, Any]:
         return {
             "id": row["id"],
             "job_id": row["job_id"],
-            "baseline_csv_path": row["baseline_csv_path"],
-            "repaired_csv_path": row["repaired_csv_path"],
-            "report_json_path": row["report_json_path"],
-            "config_json_path": row["config_json_path"],
-            "scaler_json_path": row["scaler_json_path"],
-            "acl_csv_path": row["acl_csv_path"],
-            "acl_repaired_csv_path": row["acl_repaired_csv_path"],
+            "baseline_csv_path": self._safe_display_optional_path(row["baseline_csv_path"]),
+            "repaired_csv_path": self._safe_display_optional_path(row["repaired_csv_path"]),
+            "report_json_path": self._safe_display_optional_path(row["report_json_path"]),
+            "config_json_path": self._safe_display_optional_path(row["config_json_path"]),
+            "scaler_json_path": self._safe_display_optional_path(row["scaler_json_path"]),
+            "acl_csv_path": self._safe_display_optional_path(row["acl_csv_path"]),
+            "acl_repaired_csv_path": self._safe_display_optional_path(row["acl_repaired_csv_path"]),
             "generated_sequences": int(row["generated_sequences"]),
             "sequence_length": int(row["sequence_length"]),
             "generated_timepoints": int(row["generated_timepoints"]),
@@ -898,27 +1190,77 @@ class ACLTSGDatabase:
                 raise DatabaseNotFoundError(f"Generation result not found for job: {job_id}")
             return self._hydrate_result(row)
 
+    OUTPUT_DIR_EXTRA_ARTIFACTS: dict[str, str] = {
+        "logical_loss_selection": "logical_loss_selection.json",
+        "logical_loss_history": "logical_loss_history.json",
+    }
+
     def resolve_result_artifact(self, job_id: str, artifact_key: str) -> Path:
-        key_map = {
-            "baseline": "baseline_csv_path",
-            "repaired": "repaired_csv_path",
-            "report": "report_json_path",
-            "config": "config_json_path",
-            "scaler": "scaler_json_path",
-            "acl": "acl_csv_path",
-            "acl_repaired": "acl_repaired_csv_path",
-        }
-        column = key_map.get(artifact_key)
-        if column is None:
+        column = self.ARTIFACT_COLUMN_MAP.get(artifact_key)
+        extra_filename = self.OUTPUT_DIR_EXTRA_ARTIFACTS.get(artifact_key)
+        if column is None and extra_filename is None:
             raise ValueError(f"Unsupported artifact key: {artifact_key!r}")
-        result = self.get_generation_result_by_job(job_id)
-        raw_path = result.get(column)
-        if not raw_path:
-            raise DatabaseArtifactMissingError(f"Artifact {artifact_key!r} is not present for job {job_id}.")
-        path = Path(raw_path)
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM generation_results WHERE job_id = ?",
+                (job_id,),
+            ).fetchone()
+            if row is None:
+                raise DatabaseNotFoundError(f"Generation result not found for job: {job_id}")
+        if column is not None:
+            raw_path = row[column]
+            if not raw_path:
+                raise DatabaseArtifactMissingError(f"Artifact {artifact_key!r} is not present for job {job_id}.")
+            path = self._resolve_stored_path(str(raw_path))
+        else:
+            report_path = self._resolve_stored_path(str(row["report_json_path"]))
+            output_dir = report_path.parent
+            path = (output_dir / str(extra_filename)).resolve()
+            try:
+                path.relative_to(output_dir.resolve())
+            except ValueError as exc:
+                raise ValueError("Resolved extra artifact escapes job output directory.") from exc
         if not path.is_file():
-            raise DatabaseArtifactMissingError(f"Artifact {artifact_key!r} is missing on disk: {path}")
+            raise DatabaseArtifactMissingError(f"Artifact {artifact_key!r} is missing on disk for job {job_id}.")
         return path
+
+    def available_result_artifacts(self, job_id: str) -> list[str]:
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM generation_results WHERE job_id = ?",
+                (job_id,),
+            ).fetchone()
+            if row is None:
+                return []
+        available: list[str] = []
+        for key, column in self.ARTIFACT_COLUMN_MAP.items():
+            raw_path = row[column]
+            if not raw_path:
+                continue
+            try:
+                resolved = self._resolve_stored_path(str(raw_path))
+            except ValueError:
+                continue
+            if resolved.is_file():
+                available.append(key)
+        try:
+            report_path = self._resolve_stored_path(str(row["report_json_path"]))
+            output_dir = report_path.parent.resolve()
+            for key, filename in self.OUTPUT_DIR_EXTRA_ARTIFACTS.items():
+                candidate = (output_dir / filename).resolve()
+                if candidate.is_file():
+                    available.append(key)
+        except ValueError:
+            pass
+        return available
+
+    def read_result_report(self, job_id: str) -> dict[str, Any] | None:
+        try:
+            report_path = self.resolve_result_artifact(job_id, "report")
+            payload = json.loads(report_path.read_text(encoding="utf-8"))
+            return payload if isinstance(payload, dict) else None
+        except (DatabaseNotFoundError, DatabaseArtifactMissingError, ValueError, OSError, json.JSONDecodeError):
+            return None
 
     # ------------------------------------------------------------------
     # Experiment History
@@ -941,7 +1283,7 @@ class ACLTSGDatabase:
     ) -> dict[str, Any]:
         record_id = experiment_id or f"exp_{uuid4().hex[:12]}"
         now = _utc_now_iso()
-        resolved_dir = str(Path(artifact_dir).expanduser().resolve())
+        resolved_dir = self._to_stored_path(artifact_dir)
         with self._connection() as conn:
             conn.execute(
                 """
@@ -968,7 +1310,14 @@ class ACLTSGDatabase:
         return self.get_experiment_history(record_id)
 
     def _hydrate_experiment(self, row: sqlite3.Row) -> dict[str, Any]:
-        artifact_dir = str(row["artifact_dir"])
+        raw_dir = str(row["artifact_dir"])
+        try:
+            resolved_dir = self._resolve_stored_path(raw_dir)
+            dir_exists = resolved_dir.is_dir()
+            display_dir = self._to_display_path(raw_dir)
+        except ValueError:
+            dir_exists = False
+            display_dir = raw_dir
         return {
             "id": row["id"],
             "job_id": row["job_id"],
@@ -979,8 +1328,8 @@ class ACLTSGDatabase:
             "status": row["status"],
             "is_demonstration": bool(row["is_demonstration"]),
             "summary_metrics": _json_loads(row["summary_metrics_json"], {}),
-            "artifact_dir": artifact_dir,
-            "artifact_dir_exists": Path(artifact_dir).is_dir(),
+            "artifact_dir": display_dir,
+            "artifact_dir_exists": dir_exists,
             "notes": row["notes"],
             "created_at": row["created_at"],
         }

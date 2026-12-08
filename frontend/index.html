@@ -315,6 +315,9 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Load Sample (stock_data.csv)
             </button>
+            <button class="btn btn-ghost btn-danger-outline" id="delete-dataset-btn" onclick="confirmDeleteSelectedDataset()">
+              Delete Dataset
+            </button>
           </div>
         </div>
 
@@ -446,10 +449,23 @@
             <p class="page-subtitle">Interval-based feasibility scanning over OHLCV rules (`acl_tsg.conflicts`)</p>
           </div>
           <div class="page-actions">
+            <button class="btn btn-ghost" id="verify-rules-btn" onclick="verifyActiveRules()">
+              Verify Rules
+            </button>
             <button class="btn btn-primary" id="run-conflict-scan-btn" onclick="runConflictScan()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
               Run Conflict Scan
             </button>
+          </div>
+        </div>
+
+        <div class="card mb-20" id="conflict-verify-card">
+          <div class="card-header">
+            <h3 class="card-title">Rule Verification &amp; Supported Scope</h3>
+            <span class="badge badge-gray" id="conflict-permission-badge">Not verified</span>
+          </div>
+          <div id="conflict-verify-summary" style="padding:16px 20px;">
+            <div class="empty-state">Click "Verify Rules" or "Run Conflict Scan" to check OHLCV scalar rules. Interval propagation checks scalar bounds only (no full SMT or multi-column relational solving).</div>
           </div>
         </div>
 
@@ -564,6 +580,13 @@
                   <label class="form-label">Execution Device</label>
                   <input class="form-input" value="cpu (concurrency limit: 1 job)" readonly />
                 </div>
+                <div class="form-group">
+                  <label class="form-label" for="gen-strict-enforcement">Strict Rule Enforcement</label>
+                  <label class="checkbox-row" for="gen-strict-enforcement">
+                    <input type="checkbox" id="gen-strict-enforcement" />
+                    <span>Block job submission if any enabled custom <code>hard</code> rule cannot be enforced by TimeGAN logical loss or OHLCV projection repair (default off: check post-generation only).</span>
+                  </label>
+                </div>
               </div>
 
               <div class="gen-actions">
@@ -631,7 +654,9 @@
             <div class="empty-state">Run a generation job to view constraint validation, repair impact, runtime, and generated feature statistics.</div>
           </div>
           <div style="padding:0 20px 20px;">
-            <canvas id="demoFeatureChart" height="190"></canvas>
+            <div class="chart-canvas-wrap">
+              <canvas id="demoFeatureChart"></canvas>
+            </div>
           </div>
         </div>
 
@@ -646,15 +671,21 @@
         <div class="charts-grid">
           <div class="chart-card large">
             <div class="chart-header"><h3 class="chart-title">Phase 4.7 Per-Seed Close-Return W1 &amp; Rank</h3><p class="chart-sub">Loaded read-only from phase47_comparison_report.json</p></div>
-            <canvas id="lossCurveChart" height="220"></canvas>
+            <div class="chart-canvas-wrap">
+              <canvas id="lossCurveChart"></canvas>
+            </div>
           </div>
           <div class="chart-card">
             <div class="chart-header"><h3 class="chart-title">Phase 4.7 Recovery Gain (Baseline vs Skip)</h3><p class="chart-sub">Mean finite-difference gain across seeds 17, 42, 73</p></div>
-            <canvas id="distributionChart" height="220"></canvas>
+            <div class="chart-canvas-wrap">
+              <canvas id="distributionChart"></canvas>
+            </div>
           </div>
           <div class="chart-card">
             <div class="chart-header"><h3 class="chart-title">OHLCV Violations (Phase 2 &amp; 4.7)</h3><p class="chart-sub">Raw baseline vs deterministic repair</p></div>
-            <canvas id="constraintChart" height="220"></canvas>
+            <div class="chart-canvas-wrap">
+              <canvas id="constraintChart"></canvas>
+            </div>
           </div>
         </div>
       </section>

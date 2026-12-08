@@ -45,9 +45,23 @@ const appState = {
     researchPhases: [],
     selectedJobId: null,
     selectedJobDetail: null,
+    latestVerifyResult: null,
+    previewState: {
+        jobId: null,
+        artifact: "repaired",
+        offset: 0,
+        limit: 25,
+        sequenceId: null,
+        data: null,
+        loading: false,
+        error: null
+    },
     jobPollTimer: null,
     charts: {}
 };
+
+const SUPPORTED_OHLCV_FEATURES = ["open", "high", "low", "close", "volume"];
+const SUPPORTED_RULE_OPERATORS = ["ge", "le", "between"];
 
 function escapeHtml(value) {
     if (value === null || value === undefined) return "";
@@ -334,6 +348,8 @@ async function refreshAllData() {
 
         if (!appState.selectedJobId && appState.jobs.length > 0) {
             appState.selectedJobId = appState.jobs[0].id;
+        } else if (appState.selectedJobId && !appState.jobs.some(j => j.id === appState.selectedJobId)) {
+            appState.selectedJobId = appState.jobs.length > 0 ? appState.jobs[0].id : null;
         }
         if (appState.selectedJobId) {
             try {
@@ -353,6 +369,15 @@ async function refreshAllData() {
         renderGeneratorPage();
         renderAnalyticsPage();
         renderExperimentsPages();
+        if (
+            appState.selectedJobDetail &&
+            appState.selectedJobDetail.status === "completed" &&
+            appState.selectedJobDetail.result
+        ) {
+            if (appState.previewState.jobId !== appState.selectedJobDetail.id || !appState.previewState.data) {
+                loadGeneratedPreview(appState.selectedJobDetail.id, { resetOffset: true });
+            }
+        }
     } catch (error) {
         console.error("Dashboard refresh failed:", error);
         setBannerError(`Backend connection error: ${error.message}`);
@@ -784,12 +809,16 @@ async function loadSampleDataset() {
 
 function renderDatasetSection() {
     const select = document.getElementById("saved-dataset-select");
+    const delBtn = document.getElementById("delete-dataset-btn");
     if (select) {
         const currentId = appState.selectedDataset ? appState.selectedDataset.id : "";
         select.innerHTML = `<option value="">Select saved dataset (${appState.datasets.length})...</option>` +
             appState.datasets.map(d =>
                 `<option value="${escapeHtml(d.id)}" ${d.id === currentId ? "selected" : ""}>${escapeHtml(d.filename)} (${d.row_count} rows)</option>`
             ).join("");
+    }
+    if (delBtn) {
+        delBtn.disabled = !appState.selectedDataset;
     }
 
     const ds = appState.selectedDataset;
@@ -799,6 +828,9 @@ function renderDatasetSection() {
         document.getElementById("ds-missing").textContent = "—";
         document.getElementById("ds-quality").textContent = "—";
         document.getElementById("ds-active-name").textContent = "No dataset selected";
+        renderDatasetValidation(null);
+        populateColumnAnalysis({ column_stats: [] });
+        populatePreviewTable({ columns: [], preview: [], row_count: 0 });
         return;
     }
 
@@ -825,6 +857,72 @@ function renderDatasetSection() {
     renderDatasetValidation(ds);
     populateColumnAnalysis(ds);
     populatePreviewTable(ds);
+}
+
+async function confirmDeleteSelectedDataset() {
+    const ds = appState.selectedDataset;
+    if (!ds) {
+        showToast("Select a dataset to delete first.", "warning");
+        return;
+    }
+    try {
+        const deps = await apiFetch(`/api/datasets/${encodeURIComponent(ds.id)}/dependencies`);
+        const blocked = !deps.can_delete;
+        const sourceNote = ds.source_type === "sample"
+            ? "Note: Deleting this sample registration removes its SQLite metadata only; <code>timegan/data/stock_data.csv</code> is preserved."
+            : "Note: Deleting an uploaded dataset removes its SQLite metadata and deletes the uploaded CSV file if no other record shares it.";
+
+        const bodyHtml = blocked
+            ? `
+                <div class="error-banner" style="margin-bottom:12px;">
+                    Cannot delete <strong>${escapeHtml(ds.filename)}</strong> while it is referenced by existing runs.
+                </div>
+                <p style="font-size:13px;line-height:1.6;">
+                    Generation jobs referencing this dataset: <strong>${escapeHtml(deps.job_ids.length)}</strong>
+                    (active: <strong>${escapeHtml(deps.active_job_ids.length)}</strong>)<br/>
+                    Experiment history records referencing this dataset: <strong>${escapeHtml(deps.experiment_ids.length)}</strong>
+                </p>
+                <p style="font-size:12px;color:var(--text-light);margin-top:10px;">
+                    Existing jobs and experiment artifacts are preserved and never cascade-deleted automatically.
+                </p>
+            `
+            : `
+                <p style="font-size:14px;line-height:1.6;">
+                    Delete dataset <strong>${escapeHtml(ds.filename)}</strong> (<code>${escapeHtml(ds.id.slice(0, 12))}</code>, ${escapeHtml(ds.row_count)} rows)?
+                </p>
+                <p style="font-size:12px;color:var(--text-light);margin-top:8px;">
+                    Dependency check passed: <strong>0 generation jobs</strong> and <strong>0 experiment records</strong> reference this dataset.
+                </p>
+                <p style="font-size:12px;color:var(--text-light);margin-top:8px;">${sourceNote}</p>
+            `;
+
+        openModal(
+            blocked ? "Dataset Has Dependencies" : "Confirm Dataset Deletion",
+            bodyHtml,
+            async () => {
+                if (blocked) {
+                    closeModal();
+                    return;
+                }
+                try {
+                    const deleted = await apiFetch(`/api/datasets/${encodeURIComponent(ds.id)}`, {
+                        method: "DELETE"
+                    });
+                    closeModal();
+                    appState.selectedDataset = null;
+                    showToast(
+                        `Deleted dataset ${deleted.filename}${deleted.deleted_file ? " and uploaded file" : ""}`,
+                        "success"
+                    );
+                    await refreshAllData();
+                } catch (err) {
+                    showToast(`Delete failed: ${err.message}`, "error");
+                }
+            }
+        );
+    } catch (error) {
+        showToast(`Could not inspect dataset dependencies: ${error.message}`, "error");
+    }
 }
 
 function renderDatasetValidation(ds) {
@@ -948,6 +1046,30 @@ async function loadRulesFromBackend() {
     }
 }
 
+function getRuleSupportInfo(rule) {
+    const feat = String(rule.feature || "").trim().toLowerCase();
+    const op = String(rule.operator || "").trim().toLowerCase();
+    if (!SUPPORTED_OHLCV_FEATURES.includes(feat) || !SUPPORTED_RULE_OPERATORS.includes(op)) {
+        return {
+            label: "Unsupported (blocks generation)",
+            badgeClass: "badge-red",
+            detail: "Outside scalar OHLCV features or supported operators ('ge', 'le', 'between')."
+        };
+    }
+    if (rule.kind === "hard") {
+        return {
+            label: "Conflict Scan + Post-Gen Check Only",
+            badgeClass: "badge-warning",
+            detail: "Not enforced in TimeGAN logical loss or OHLCV projection repair; evaluated after generation."
+        };
+    }
+    return {
+        label: "Logical Loss (when tuned) + Post-Gen Check",
+        badgeClass: "badge-blue",
+        detail: "Eligible for TimeGAN soft logical-loss tuning; not enforced by OHLCV projection repair."
+    };
+}
+
 function renderRulesGrid(filterText = "") {
     const grid = document.getElementById("rules-grid");
     if (!grid) return;
@@ -962,6 +1084,7 @@ function renderRulesGrid(filterText = "") {
 
     grid.innerHTML = list.map(rule => {
         const thresh = Array.isArray(rule.threshold) ? `[${rule.threshold.join(", ")}]` : rule.threshold;
+        const support = getRuleSupportInfo(rule);
         return `
         <div class="rule-card">
             <div class="rule-header">
@@ -976,13 +1099,21 @@ function renderRulesGrid(filterText = "") {
             </div>
             <p class="rule-description">
                 <strong>${escapeHtml(rule.feature)}</strong> <code>${escapeHtml(rule.operator)}</code> <strong>${escapeHtml(thresh)}</strong>
-                · Kind: <span class="badge ${rule.kind === "hard" ? "badge-red" : "badge-blue"}">${escapeHtml(rule.kind)}</span>
+                · Severity/Kind: <span class="badge ${rule.kind === "hard" ? "badge-red" : "badge-blue"}">${escapeHtml(rule.kind)}</span>
             </p>
+            <div style="margin-bottom:10px;">
+                <span class="badge ${support.badgeClass}">${escapeHtml(support.label)}</span>
+                <div style="font-size:12px;color:var(--text-light);margin-top:6px;">${escapeHtml(support.detail)}</div>
+                ${rule.description ? `<div style="font-size:12px;margin-top:4px;">${escapeHtml(rule.description)}</div>` : ""}
+            </div>
             <div class="rule-meta-row">
                 <span>Priority: ${escapeHtml(rule.priority)}</span>
                 <span>Weight: ${escapeHtml(rule.weight)}</span>
                 <span>Tolerance: ${escapeHtml(rule.tolerance)}</span>
-                <button class="btn btn-ghost btn-sm" onclick="deleteRuleById('${escapeHtml(rule.id)}')">Delete</button>
+                <div class="rule-actions">
+                    <button class="btn btn-ghost btn-sm" onclick="openEditRuleModal('${escapeHtml(rule.id)}')">Edit</button>
+                    <button class="btn btn-ghost btn-sm btn-danger-outline" onclick="confirmDeleteRule('${escapeHtml(rule.id)}')">Delete</button>
+                </div>
             </div>
         </div>
         `;
@@ -998,17 +1129,42 @@ async function toggleRuleEnabled(ruleId, enabled) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...existing, enabled })
         });
-        showToast(`Rule ${ruleId} ${enabled ? "enabled" : "disabled"}`, "success");
+        await apiFetch("/api/conflicts/scan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ price_floor: 1e-12 })
+        });
+        appState.latestVerifyResult = null;
+        showToast(`Rule ${ruleId} ${enabled ? "enabled" : "disabled"} (conflict scan refreshed)`, "success");
         await refreshAllData();
     } catch (error) {
         showToast(error.message, "error");
     }
 }
 
+function confirmDeleteRule(ruleId) {
+    const rule = appState.rules.find(r => r.id === ruleId);
+    const title = rule ? `${rule.name} (${rule.id})` : ruleId;
+    openModal(
+        "Confirm Rule Deletion",
+        `<p style="font-size:14px;line-height:1.6;">Delete rule <strong>${escapeHtml(title)}</strong> from SQLite? Future conflict scans and generation runs will no longer include this constraint.</p>`,
+        async () => {
+            await deleteRuleById(ruleId);
+            closeModal();
+        }
+    );
+}
+
 async function deleteRuleById(ruleId) {
     try {
         await apiFetch(`/api/rules/${encodeURIComponent(ruleId)}`, { method: "DELETE" });
-        showToast(`Deleted rule ${ruleId}`, "info");
+        await apiFetch("/api/conflicts/scan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ price_floor: 1e-12 })
+        });
+        appState.latestVerifyResult = null;
+        showToast(`Deleted rule ${ruleId} and refreshed conflict scan`, "info");
         await refreshAllData();
     } catch (error) {
         showToast(error.message, "error");
@@ -1016,59 +1172,88 @@ async function deleteRuleById(ruleId) {
 }
 
 function openAddRuleModal() {
+    openRuleFormModal(null);
+}
+
+function openEditRuleModal(ruleId) {
+    const existing = appState.rules.find(r => r.id === ruleId);
+    if (!existing) {
+        showToast(`Rule ${ruleId} not found.`, "error");
+        return;
+    }
+    openRuleFormModal(existing);
+}
+
+function openRuleFormModal(existingRule = null) {
+    const isEdit = Boolean(existingRule);
+    const initThresh = existingRule
+        ? (Array.isArray(existingRule.threshold) ? existingRule.threshold.join(", ") : String(existingRule.threshold))
+        : "100";
+    const featVal = existingRule ? String(existingRule.feature).toLowerCase() : "close";
+    const opVal = existingRule ? String(existingRule.operator).toLowerCase() : "ge";
+    const kindVal = existingRule ? existingRule.kind : "hard";
+
     openModal(
-        "Add OHLCV Scalar Rule",
+        isEdit ? `Edit Rule: ${existingRule.id}` : "Add OHLCV Scalar Rule",
         `
         <div class="form-grid" style="padding:0;">
             <div class="form-group">
                 <label class="form-label">Rule ID</label>
-                <input id="m-rule-id" class="form-input" placeholder="e.g. min_close_price" />
+                <input id="m-rule-id" class="form-input" placeholder="e.g. min_close_price" value="${escapeHtml(existingRule ? existingRule.id : "")}" ${isEdit ? "readonly" : ""} />
             </div>
             <div class="form-group">
                 <label class="form-label">Rule Name</label>
-                <input id="m-rule-name" class="form-input" placeholder="e.g. Minimum Close Price" />
+                <input id="m-rule-name" class="form-input" placeholder="e.g. Minimum Close Price" value="${escapeHtml(existingRule ? existingRule.name : "")}" />
             </div>
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label">Feature</label>
                     <select id="m-rule-feature" class="form-select">
-                        <option value="close">close</option>
-                        <option value="open">open</option>
-                        <option value="high">high</option>
-                        <option value="low">low</option>
-                        <option value="volume">volume</option>
+                        ${SUPPORTED_OHLCV_FEATURES.map(f => `<option value="${f}" ${f === featVal ? "selected" : ""}>${f}</option>`).join("")}
+                        ${existingRule && !SUPPORTED_OHLCV_FEATURES.includes(featVal) ? `<option value="${escapeHtml(featVal)}" selected>${escapeHtml(featVal)} (unsupported)</option>` : ""}
                     </select>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Operator</label>
                     <select id="m-rule-operator" class="form-select">
-                        <option value="ge">ge (&gt;=)</option>
-                        <option value="le">le (&lt;=)</option>
-                        <option value="between">between (low,high)</option>
+                        <option value="ge" ${opVal === "ge" ? "selected" : ""}>ge (&gt;=)</option>
+                        <option value="le" ${opVal === "le" ? "selected" : ""}>le (&lt;=)</option>
+                        <option value="between" ${opVal === "between" ? "selected" : ""}>between (low,high)</option>
+                        ${existingRule && !SUPPORTED_RULE_OPERATORS.includes(opVal) ? `<option value="${escapeHtml(opVal)}" selected>${escapeHtml(opVal)} (unsupported)</option>` : ""}
                     </select>
                 </div>
             </div>
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label">Threshold (or low,high)</label>
-                    <input id="m-rule-threshold" class="form-input" value="100" />
+                    <input id="m-rule-threshold" class="form-input" value="${escapeHtml(initThresh)}" />
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Kind</label>
+                    <label class="form-label">Severity / Kind</label>
                     <select id="m-rule-kind" class="form-select">
-                        <option value="hard">hard</option>
-                        <option value="soft">soft</option>
+                        <option value="hard" ${kindVal === "hard" ? "selected" : ""}>hard (conflict scan + post-gen check)</option>
+                        <option value="soft" ${kindVal === "soft" ? "selected" : ""}>soft (logical training + check)</option>
                     </select>
                 </div>
             </div>
             <div class="form-row-2">
                 <div class="form-group">
                     <label class="form-label">Priority (0-100)</label>
-                    <input id="m-rule-priority" type="number" class="form-input" value="50" />
+                    <input id="m-rule-priority" type="number" min="0" max="100" class="form-input" value="${escapeHtml(existingRule ? existingRule.priority : 50)}" />
                 </div>
                 <div class="form-group">
                     <label class="form-label">Weight</label>
-                    <input id="m-rule-weight" type="number" step="0.1" class="form-input" value="1.0" />
+                    <input id="m-rule-weight" type="number" min="0" step="0.1" class="form-input" value="${escapeHtml(existingRule ? existingRule.weight : 1.0)}" />
+                </div>
+            </div>
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label class="form-label">Tolerance (&gt;= 0)</label>
+                    <input id="m-rule-tolerance" type="number" min="0" step="0.001" class="form-input" value="${escapeHtml(existingRule ? existingRule.tolerance : 0.0)}" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description (optional)</label>
+                    <input id="m-rule-desc" class="form-input" placeholder="Scope notes" value="${escapeHtml(existingRule ? (existingRule.description || "") : "")}" />
                 </div>
             </div>
         </div>
@@ -1079,18 +1264,25 @@ function openAddRuleModal() {
             let threshold;
             if (operator === "between") {
                 const parts = rawThresh.split(",").map(v => parseFloat(v.trim()));
-                if (parts.length !== 2 || parts.some(Number.isNaN)) {
-                    showToast("For 'between', enter two numbers separated by a comma.", "error");
+                if (parts.length !== 2 || parts.some(v => !Number.isFinite(v))) {
+                    showToast("For 'between', enter two finite numbers separated by a comma.", "error");
                     return;
                 }
                 threshold = parts;
             } else {
                 threshold = parseFloat(rawThresh);
-                if (Number.isNaN(threshold)) {
+                if (!Number.isFinite(threshold)) {
                     showToast("Threshold must be a finite number.", "error");
                     return;
                 }
             }
+            const tol = parseFloat(document.getElementById("m-rule-tolerance").value);
+            if (!Number.isFinite(tol) || tol < 0) {
+                showToast("Tolerance must be a finite number >= 0.", "error");
+                return;
+            }
+            const prio = parseInt(document.getElementById("m-rule-priority").value, 10);
+            const wt = parseFloat(document.getElementById("m-rule-weight").value);
             const payload = {
                 id: document.getElementById("m-rule-id").value.trim(),
                 name: document.getElementById("m-rule-name").value.trim(),
@@ -1098,10 +1290,11 @@ function openAddRuleModal() {
                 operator,
                 threshold,
                 kind: document.getElementById("m-rule-kind").value,
-                priority: parseInt(document.getElementById("m-rule-priority").value, 10) || 50,
-                weight: parseFloat(document.getElementById("m-rule-weight").value) || 1.0,
-                tolerance: 0.0,
-                enabled: true
+                priority: Number.isFinite(prio) ? prio : 50,
+                weight: Number.isFinite(wt) ? wt : 1.0,
+                tolerance: tol,
+                enabled: existingRule ? Boolean(existingRule.enabled) : true,
+                description: (document.getElementById("m-rule-desc")?.value || "").trim()
             };
             try {
                 await apiFetch("/api/rules", {
@@ -1109,8 +1302,14 @@ function openAddRuleModal() {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
+                await apiFetch("/api/conflicts/scan", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ price_floor: 1e-12 })
+                });
+                appState.latestVerifyResult = null;
                 closeModal();
-                showToast(`Saved rule ${payload.id}`, "success");
+                showToast(`${isEdit ? "Updated" : "Saved"} rule ${payload.id} and refreshed conflict scan`, "success");
                 await refreshAllData();
             } catch (error) {
                 showToast(error.message, "error");
@@ -1132,7 +1331,8 @@ async function runConflictScan() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ price_floor: 1e-12 })
         });
-        showToast(`Conflict scan finished: ${scan.status.toUpperCase()}`, scan.can_train ? "success" : "warning");
+        appState.latestVerifyResult = null;
+        showToast(`Conflict scan finished: ${scan.status.toUpperCase()} (${scan.can_train ? "Generation permitted" : "Generation blocked"})`, scan.can_train ? "success" : "warning");
         await refreshAllData();
     } catch (error) {
         showToast(`Conflict scan failed: ${error.message}`, "error");
@@ -1141,55 +1341,222 @@ async function runConflictScan() {
     }
 }
 
+async function verifyActiveRules() {
+    const btn = document.getElementById("verify-rules-btn");
+    if (btn) btn.disabled = true;
+    try {
+        const scan = await apiFetch("/api/conflicts/scan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ price_floor: 1e-12 })
+        });
+        appState.latestVerifyResult = {
+            verified: true,
+            applied: false,
+            status: scan.status,
+            can_train: scan.can_train,
+            hard_conflicts: scan.hard_conflicts,
+            soft_tradeoffs: scan.soft_tradeoffs,
+            unknown_rule_ids: scan.unknown_rule_ids,
+            recommendations: scan.recommendations,
+            rules: scan.rules_snapshot,
+            mode: "scan"
+        };
+        showToast(
+            `Verified rules: ${scan.status.toUpperCase()} (${scan.can_train ? "Generation permitted" : "Generation blocked"})`,
+            scan.can_train ? "success" : "warning"
+        );
+        await refreshAllData();
+    } catch (error) {
+        showToast(`Rule verification failed: ${error.message}`, "error");
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function clearConflictPreview() {
+    appState.latestVerifyResult = null;
+    renderConflictPage();
+}
+
+async function verifyRecommendationFix(encodedRecJson, apply) {
+    let rec = null;
+    try {
+        rec = JSON.parse(decodeURIComponent(encodedRecJson));
+    } catch (_err) {
+        showToast("Invalid recommendation payload.", "error");
+        return;
+    }
+    const existing = appState.rules.find(r => r.id === rec.rule_id);
+    if (!existing) {
+        showToast(`Rule ${rec.rule_id} not found in SQLite.`, "error");
+        return;
+    }
+
+    const candidate = { ...existing };
+    if (rec.action === "adjust_bound" && rec.proposed_threshold !== null && rec.proposed_threshold !== undefined) {
+        candidate.threshold = rec.proposed_threshold;
+    } else if (rec.action === "change_to_soft") {
+        candidate.kind = "soft";
+    } else if (rec.action === "disable_rule") {
+        candidate.enabled = false;
+    }
+
+    try {
+        const resp = await apiFetch("/api/conflicts/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                changed_rule: candidate,
+                price_floor: 1e-12,
+                apply: Boolean(apply)
+            })
+        });
+        appState.latestVerifyResult = {
+            ...resp,
+            mode: apply ? "applied_fix" : "preview_fix",
+            targetRuleId: rec.rule_id,
+            action: rec.action
+        };
+        if (apply) {
+            showToast(`Applied ${rec.action} to ${rec.rule_id}: ${resp.status.toUpperCase()} (${resp.can_train ? "Generation permitted" : "Still blocked"})`, resp.can_train ? "success" : "warning");
+            await refreshAllData();
+        } else {
+            showToast(`Preview ${rec.action} on ${rec.rule_id}: ${resp.status.toUpperCase()} (${resp.can_train ? "Would permit generation" : "Still blocked"})`, resp.can_train ? "info" : "warning");
+            renderConflictPage();
+        }
+    } catch (error) {
+        showToast(`Fix verification failed: ${error.message}`, "error");
+    }
+}
+
 function renderConflictPage() {
     const latest = appState.scans[0] || null;
+    const verifyView = appState.latestVerifyResult || latest;
     const badge = document.getElementById("nav-conflict-badge");
     if (badge) {
         badge.textContent = latest ? latest.hard_conflicts.length : 0;
     }
 
-    document.getElementById("conflict-status-val").textContent = latest ? latest.status.toUpperCase() : "—";
-    document.getElementById("conflict-hard-count").textContent = latest ? latest.hard_conflicts.length : 0;
-    document.getElementById("conflict-soft-count").textContent = latest ? latest.soft_tradeoffs.length : 0;
-    document.getElementById("conflict-unknown-count").textContent = latest ? latest.unknown_rule_ids.length : 0;
-    document.getElementById("conflict-active-badge").textContent = latest
-        ? `${latest.status.toUpperCase()} (${latest.can_train ? "Training Allowed" : "Blocked"})`
+    document.getElementById("conflict-status-val").textContent = verifyView ? verifyView.status.toUpperCase() : "—";
+    document.getElementById("conflict-hard-count").textContent = verifyView ? (verifyView.hard_conflicts || []).length : 0;
+    document.getElementById("conflict-soft-count").textContent = verifyView ? (verifyView.soft_tradeoffs || []).length : 0;
+    document.getElementById("conflict-unknown-count").textContent = verifyView ? (verifyView.unknown_rule_ids || []).length : 0;
+    document.getElementById("conflict-active-badge").textContent = verifyView
+        ? `${verifyView.status.toUpperCase()} (${verifyView.can_train ? "Training Allowed" : "Blocked"})`
         : "No scan run";
     document.getElementById("scan-history-badge").textContent = `${appState.scans.length} scans`;
 
-    const tbody = document.getElementById("conflict-table-body");
-    if (tbody) {
-        if (!latest) {
-            tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Click "Run Conflict Scan" to evaluate saved rules and persist results in SQLite.</td></tr>`;
+    const permBadge = document.getElementById("conflict-permission-badge");
+    const verifyBox = document.getElementById("conflict-verify-summary");
+    if (permBadge) {
+        if (!verifyView) {
+            permBadge.className = "badge badge-gray";
+            permBadge.textContent = "Not verified";
+        } else if (verifyView.can_train) {
+            permBadge.className = "badge badge-green";
+            permBadge.textContent = "Generation Permitted";
         } else {
-            const items = [...latest.hard_conflicts, ...latest.soft_tradeoffs];
-            if (items.length === 0 && latest.unknown_rule_ids.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No conflicts detected (${latest.status.toUpperCase()}).</td></tr>`;
+            permBadge.className = "badge badge-red";
+            permBadge.textContent = "Generation Blocked";
+        }
+    }
+    if (verifyBox) {
+        if (!verifyView) {
+            verifyBox.innerHTML = `<div class="empty-state">Click "Verify Rules" or "Run Conflict Scan" to check OHLCV scalar rules. Interval propagation checks scalar bounds only (no full SMT or multi-column relational solving).</div>`;
+        } else {
+            const hardCount = (verifyView.hard_conflicts || []).length;
+            const softCount = (verifyView.soft_tradeoffs || []).length;
+            const unkList = verifyView.unknown_rule_ids || [];
+            const isPreview = appState.latestVerifyResult && appState.latestVerifyResult.mode === "preview_fix";
+            verifyBox.innerHTML = `
+                ${isPreview ? `<div class="error-banner" style="background:rgba(37,99,235,.10);border-color:var(--primary);color:inherit;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><span>Previewing proposed <code>${escapeHtml(verifyView.action)}</code> on <code>${escapeHtml(verifyView.targetRuleId)}</code> (not saved to SQLite yet).</span><button class="btn btn-ghost btn-sm" onclick="clearConflictPreview()">Clear Preview</button></div>` : ""}
+                <div class="verify-summary-grid">
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">Verification Result</div>
+                        <div class="validation-stat-value">${escapeHtml(verifyView.status.toUpperCase())}</div>
+                    </div>
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">Generation Permitted</div>
+                        <div class="validation-stat-value">${verifyView.can_train ? "Yes (Allowed)" : "No (Blocked)"}</div>
+                    </div>
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">Contradictions vs Unsupported</div>
+                        <div class="validation-stat-value">${escapeHtml(hardCount)} hard contradiction(s) · ${escapeHtml(unkList.length)} unsupported · ${escapeHtml(softCount)} soft tradeoff(s)</div>
+                    </div>
+                </div>
+                <div style="font-size:12px;color:var(--text-light);line-height:1.55;">
+                    Supported solver scope: conservative interval propagation across scalar OHLCV bounds (<code>open</code>, <code>high</code>, <code>low</code>, <code>close</code>, <code>volume</code> with <code>ge</code>, <code>le</code>, <code>between</code>) and built-in OHLC ordering. Multi-column relational expressions and non-OHLCV features report <code>UNKNOWN</code> rather than claiming SAT.
+                </div>
+            `;
+        }
+    }
+
+    const tbody = document.getElementById("conflict-table-body");
+    const tableSource = (appState.latestVerifyResult && appState.latestVerifyResult.mode === "preview_fix" && latest)
+        ? latest
+        : verifyView;
+    if (tbody) {
+        if (!tableSource) {
+            tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Click "Verify Rules" or "Run Conflict Scan" to evaluate saved rules and persist results in SQLite.</td></tr>`;
+        } else {
+            const hardItems = tableSource.hard_conflicts || [];
+            const softItems = tableSource.soft_tradeoffs || [];
+            const unkIds = tableSource.unknown_rule_ids || [];
+            const items = [...hardItems, ...softItems];
+            if (items.length === 0 && unkIds.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No contradictions or unsupported rules detected (${escapeHtml(tableSource.status.toUpperCase())}).</td></tr>`;
             } else {
                 const rowsHtml = items.map(c => {
-                    const recs = (latest.recommendations || []).filter(r => (c.rule_ids || []).includes(r.rule_id));
-                    const recText = recs.length
-                        ? recs.map(r => `${r.rule_id}: ${r.action}${r.proposed_threshold !== null ? ` -> ${JSON.stringify(r.proposed_threshold)}` : ""}`).join("; ")
+                    const recs = (tableSource.recommendations || []).filter(r => (c.rule_ids || []).includes(r.rule_id));
+                    const recHtml = recs.length
+                        ? recs.map(r => {
+                            const recLabel = `${r.rule_id}: ${r.action}${r.proposed_threshold !== null && r.proposed_threshold !== undefined ? ` -> ${JSON.stringify(r.proposed_threshold)}` : ""}`;
+                            const actionable = ["adjust_bound", "change_to_soft", "disable_rule"].includes(r.action) && appState.rules.some(rule => rule.id === r.rule_id);
+                            if (!actionable) {
+                                return `<div>${escapeHtml(recLabel)}</div>`;
+                            }
+                            const enc = encodeURIComponent(JSON.stringify(r));
+                            return `
+                                <div style="margin-bottom:6px;">
+                                    <div>${escapeHtml(recLabel)}</div>
+                                    <div class="rule-actions" style="margin-top:4px;">
+                                        <button class="btn btn-ghost btn-sm" onclick="verifyRecommendationFix('${enc}', false)">Preview Fix</button>
+                                        <button class="btn btn-primary btn-sm" onclick="verifyRecommendationFix('${enc}', true)">Apply Fix</button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join("")
                         : "Manual review required";
                     return `
                         <tr>
-                            <td><span class="badge ${c.category === "hard_conflict" ? "badge-red" : "badge-gray"}">${escapeHtml(c.category)}</span></td>
+                            <td><span class="badge ${c.category === "hard_conflict" ? "badge-red" : "badge-blue"}">${c.category === "hard_conflict" ? "Hard Contradiction" : "Soft Tradeoff"}</span></td>
                             <td>${escapeHtml(c.feature)}</td>
                             <td><code>${escapeHtml((c.rule_ids || []).join(", "))}</code></td>
                             <td>${escapeHtml(c.reason)}</td>
-                            <td>${escapeHtml(recText)}</td>
+                            <td>${recHtml}</td>
                         </tr>
                     `;
                 }).join("");
-                const unknownHtml = latest.unknown_rule_ids.map(id => `
-                    <tr>
-                        <td><span class="badge badge-gray">unknown</span></td>
-                        <td>—</td>
-                        <td><code>${escapeHtml(id)}</code></td>
-                        <td>Unsupported feature or operator</td>
-                        <td>Edit or disable rule</td>
-                    </tr>
-                `).join("");
+                const unknownHtml = unkIds.map(id => {
+                    const ruleObj = appState.rules.find(r => r.id === id);
+                    const featureText = ruleObj ? ruleObj.feature : "—";
+                    const opText = ruleObj ? `operator '${ruleObj.operator}' / feature '${ruleObj.feature}'` : "Unsupported feature or operator";
+                    return `
+                        <tr>
+                            <td><span class="badge badge-gray">Unsupported (UNKNOWN)</span></td>
+                            <td>${escapeHtml(featureText)}</td>
+                            <td><code>${escapeHtml(id)}</code></td>
+                            <td>Not a contradiction: ${escapeHtml(opText)} is outside interval solver scope.</td>
+                            <td>
+                                <div class="rule-actions">
+                                    ${ruleObj ? `<button class="btn btn-ghost btn-sm" onclick="openEditRuleModal('${escapeHtml(id)}')">Edit Rule</button>` : ""}
+                                    <button class="btn btn-ghost btn-sm btn-danger-outline" onclick="confirmDeleteRule('${escapeHtml(id)}')">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
                 tbody.innerHTML = rowsHtml + unknownHtml;
             }
         }
@@ -1236,6 +1603,7 @@ async function startGenerationJob() {
     const logicalWeights = rawWeights
         ? rawWeights.split(",").map(v => parseFloat(v.trim())).filter(n => Number.isFinite(n))
         : [];
+    const strictEnforcement = Boolean(document.getElementById("gen-strict-enforcement")?.checked);
 
     if (!Number.isFinite(seqLength) || seqLength < 1 || !Number.isFinite(epochs) || epochs < 1 || !Number.isFinite(hiddenDim) || hiddenDim < 1) {
         showToast("Sequence length, epochs, and hidden dimension must be positive integers.", "error");
@@ -1257,11 +1625,22 @@ async function startGenerationJob() {
                 seed: Number.isFinite(seed) ? seed : 42,
                 recovery_input_skip: false,
                 logical_loss_weights: logicalWeights,
+                strict_rule_enforcement: strictEnforcement,
                 device: "cpu"
             })
         });
         appState.selectedJobId = job.id;
         appState.selectedJobDetail = job;
+        appState.previewState = {
+            jobId: job.id,
+            artifact: "repaired",
+            offset: 0,
+            limit: 25,
+            sequenceId: null,
+            data: null,
+            loading: false,
+            error: null
+        };
         showToast(`Queued generation job ${job.id}`, "success");
         await refreshAllData();
         startJobPolling(job.id);
@@ -1269,6 +1648,19 @@ async function startGenerationJob() {
         showToast(`Generation blocked: ${error.message}`, "error");
     } finally {
         if (btn) btn.disabled = false;
+    }
+}
+
+async function cancelGenerationJob(jobId) {
+    try {
+        const resp = await apiFetch(`/api/jobs/${encodeURIComponent(jobId)}/cancel`, {
+            method: "POST"
+        });
+        showToast(resp.message || `Cancellation requested for ${jobId}`, "warning");
+        await inspectGenerationJob(jobId);
+        await refreshAllData();
+    } catch (error) {
+        showToast(`Could not cancel job ${jobId}: ${error.message}`, "error");
     }
 }
 
@@ -1292,8 +1684,9 @@ function startJobPolling(jobId) {
                 await refreshAllData();
                 if (detail.status === "completed") {
                     showToast(`Job ${detail.id} completed.`, "success");
+                    await loadGeneratedPreview(detail.id, { resetOffset: true });
                 } else {
-                    showToast(`Job ${detail.id} ${detail.status}: ${detail.error_message || ""}`, "error");
+                    showToast(`Job ${detail.id} ${detail.status}: ${detail.error_message || ""}`, "warning");
                 }
             }
         } catch (_err) {
@@ -1310,9 +1703,215 @@ async function inspectGenerationJob(jobId) {
         renderSelectedJobDetail();
         if (detail.status === "queued" || detail.status === "running") {
             startJobPolling(detail.id);
+        } else if (detail.status === "completed" && detail.result) {
+            await loadGeneratedPreview(detail.id, { resetOffset: true });
         }
     } catch (error) {
         showToast(`Could not load job ${jobId}: ${error.message}`, "error");
+    }
+}
+
+async function loadGeneratedPreview(jobId, opts = {}) {
+    const detail = appState.selectedJobDetail;
+    const avail = detail && detail.id === jobId && Array.isArray(detail.available_artifacts)
+        ? detail.available_artifacts
+        : [];
+    const previewable = ["repaired", "baseline", "acl_repaired", "acl"].filter(k => avail.includes(k));
+    if (previewable.length === 0) {
+        appState.previewState = {
+            jobId,
+            artifact: "repaired",
+            offset: 0,
+            limit: 25,
+            sequenceId: null,
+            data: null,
+            loading: false,
+            error: null
+        };
+        renderGeneratedPreviewPanel();
+        return;
+    }
+
+    const ps = appState.previewState;
+    const sameJob = ps.jobId === jobId;
+    let artifact = opts.artifact || (sameJob ? ps.artifact : previewable[0]);
+    if (!previewable.includes(artifact)) {
+        artifact = previewable[0];
+    }
+    const offset = opts.resetOffset ? 0 : (opts.offset !== undefined ? Math.max(0, opts.offset) : (sameJob ? ps.offset : 0));
+    const limit = ps.limit || 25;
+    const sequenceId = opts.sequenceId !== undefined
+        ? opts.sequenceId
+        : (opts.resetOffset ? null : (sameJob ? ps.sequenceId : null));
+
+    appState.previewState = {
+        ...ps,
+        jobId,
+        artifact,
+        offset,
+        limit,
+        sequenceId,
+        loading: true,
+        error: null
+    };
+    renderGeneratedPreviewPanel();
+
+    try {
+        const params = new URLSearchParams({
+            artifact,
+            offset: String(offset),
+            limit: String(limit)
+        });
+        if (sequenceId !== null && sequenceId !== undefined && sequenceId !== "") {
+            params.set("sequence_id", String(sequenceId));
+        }
+        const payload = await apiFetch(`/api/jobs/${encodeURIComponent(jobId)}/preview?${params.toString()}`);
+        appState.previewState = {
+            jobId,
+            artifact: payload.artifact,
+            offset: payload.offset,
+            limit: payload.limit,
+            sequenceId: payload.selected_sequence_id,
+            data: payload,
+            loading: false,
+            error: null
+        };
+    } catch (error) {
+        appState.previewState = {
+            ...appState.previewState,
+            loading: false,
+            error: error.message
+        };
+    }
+    renderGeneratedPreviewPanel();
+}
+
+function getPreviewArtifactDescription(artifactKey) {
+    const map = {
+        baseline: "Baseline TimeGAN (Raw before OHLCV repair)",
+        repaired: "Baseline TimeGAN + Deterministic OHLCV Repair",
+        acl: "ACL-TSG Candidate (Raw before OHLCV repair)",
+        acl_repaired: "ACL-TSG Candidate + Deterministic OHLCV Repair"
+    };
+    return map[artifactKey] || artifactKey;
+}
+
+function renderGeneratedPreviewPanel() {
+    const host = document.getElementById("generated-preview-container");
+    if (!host) return;
+    const ps = appState.previewState;
+    const detail = appState.selectedJobDetail;
+    if (!detail || !detail.result || detail.id !== ps.jobId) {
+        host.innerHTML = "";
+        return;
+    }
+
+    if (ps.loading && !ps.data) {
+        host.innerHTML = `<div class="validation-stat" style="margin-top:14px;"><div class="validation-stat-label">Generated Data Preview</div><div style="font-size:13px;">Loading bounded preview rows...</div></div>`;
+        return;
+    }
+    if (ps.error) {
+        host.innerHTML = `<div class="error-banner" style="margin-top:14px;">Preview unavailable: ${escapeHtml(ps.error)}</div>`;
+        return;
+    }
+    const data = ps.data;
+    if (!data) {
+        host.innerHTML = "";
+        return;
+    }
+
+    const total = Number(data.total_rows) || 0;
+    const startRow = total === 0 ? 0 : data.offset + 1;
+    const endRow = Math.min(total, data.offset + (data.rows || []).length);
+    const hasPrev = data.offset > 0;
+    const hasNext = data.offset + data.limit < total;
+    const seqIds = Array.isArray(data.sequence_ids) ? data.sequence_ids : [];
+    const previewLabels = {
+        repaired: "Repaired CSV (OHLCV Projected)",
+        baseline: "Baseline CSV (Raw)",
+        acl_repaired: "ACL Repaired CSV (OHLCV Projected)",
+        acl: "ACL Raw CSV"
+    };
+
+    host.innerHTML = `
+        <div class="card mt-16" style="border-radius:14px;">
+            <div class="card-header" style="padding:14px 16px;">
+                <div>
+                    <h4 class="card-title" style="font-size:15px;">Generated Data Preview &amp; OHLCV Sequence Chart</h4>
+                    <div style="font-size:12px;color:var(--text-light);margin-top:2px;">${escapeHtml(getPreviewArtifactDescription(data.artifact))}</div>
+                </div>
+                <span class="badge badge-blue">Rows ${escapeHtml(startRow)}–${escapeHtml(endRow)} of ${escapeHtml(total)}</span>
+            </div>
+            <div style="padding:14px 16px;">
+                <div class="preview-controls">
+                    <div class="preview-control-group">
+                        <label class="form-label" style="margin:0;font-size:12px;" for="preview-artifact-select">Output:</label>
+                        <select class="form-select" id="preview-artifact-select" style="padding:7px 10px;font-size:12px;" onchange="loadGeneratedPreview('${escapeHtml(data.job_id)}', { artifact: this.value, resetOffset: true })">
+                            ${(data.available_preview_artifacts || []).map(k => `<option value="${escapeHtml(k)}" ${k === data.artifact ? "selected" : ""}>${escapeHtml(previewLabels[k] || k)}</option>`).join("")}
+                        </select>
+                        ${seqIds.length > 0 ? `
+                            <label class="form-label" style="margin:0;font-size:12px;" for="preview-seq-select">Sequence:</label>
+                            <select class="form-select" id="preview-seq-select" style="padding:7px 10px;font-size:12px;" onchange="loadGeneratedPreview('${escapeHtml(data.job_id)}', { sequenceId: parseInt(this.value, 10) })">
+                                ${seqIds.map(sid => `<option value="${escapeHtml(sid)}" ${sid === data.selected_sequence_id ? "selected" : ""}>Seq #${escapeHtml(sid)}</option>`).join("")}
+                            </select>
+                        ` : ""}
+                    </div>
+                    <div class="preview-control-group">
+                        <button class="btn btn-ghost btn-sm" ${hasPrev ? "" : "disabled"} onclick="loadGeneratedPreview('${escapeHtml(data.job_id)}', { offset: ${Math.max(0, data.offset - data.limit)} })">Prev</button>
+                        <span style="font-size:12px;color:var(--text-light);">Page ${escapeHtml(Math.floor(data.offset / data.limit) + 1)} / ${escapeHtml(Math.max(1, Math.ceil(total / data.limit)))}</span>
+                        <button class="btn btn-ghost btn-sm" ${hasNext ? "" : "disabled"} onclick="loadGeneratedPreview('${escapeHtml(data.job_id)}', { offset: ${data.offset + data.limit} })">Next</button>
+                    </div>
+                </div>
+
+                ${Array.isArray(data.chart_series) && data.chart_series.length > 0 ? `
+                    <div class="chart-canvas-wrap" style="height:230px;max-height:230px;flex:0 0 230px;margin-bottom:14px;">
+                        <canvas id="genPreviewOhlcvChart"></canvas>
+                    </div>
+                ` : ""}
+
+                <div class="table-wrap" style="max-height:290px;">
+                    <table class="data-table" id="gen-preview-table">
+                        <thead>
+                            <tr>${(data.columns || []).map(col => `<th>${escapeHtml(col)}</th>`).join("")}</tr>
+                        </thead>
+                        <tbody>
+                            ${(data.rows || []).length === 0
+                                ? `<tr><td colspan="${Math.max(1, (data.columns || []).length)}" class="empty-state">No rows in this page.</td></tr>`
+                                : data.rows.map(row => `
+                                    <tr>${(data.columns || []).map(col => {
+                                        const val = row[col];
+                                        const formatted = typeof val === "number" && !Number.isInteger(val)
+                                            ? val.toFixed(4)
+                                            : val;
+                                        return `<td>${formatted === null || formatted === undefined ? "—" : escapeHtml(formatted)}</td>`;
+                                    }).join("")}</tr>
+                                `).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    `;
+
+    if (Array.isArray(data.chart_series) && data.chart_series.length > 0) {
+        const series = data.chart_series;
+        upsertChart("genPreviewOhlcv", "genPreviewOhlcvChart", {
+            type: "line",
+            data: {
+                labels: series.map(pt => `t${pt.time_step ?? ""}`),
+                datasets: [
+                    { label: "Open", data: series.map(pt => pt.open), borderColor: "#2563eb", tension: 0.2 },
+                    { label: "High", data: series.map(pt => pt.high), borderColor: "#10b981", tension: 0.2 },
+                    { label: "Low", data: series.map(pt => pt.low), borderColor: "#f59e0b", tension: 0.2 },
+                    { label: "Close", data: series.map(pt => pt.close), borderColor: "#8b5cf6", tension: 0.2 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } }
+            }
+        });
     }
 }
 
@@ -1329,7 +1928,13 @@ function renderSelectedJobDetail() {
     }
 
     if (badge) {
-        const dotColor = job.status === "completed" ? "var(--success)" : job.status === "failed" ? "var(--danger)" : "var(--primary)";
+        const dotColor = job.status === "completed"
+            ? "var(--success)"
+            : job.status === "failed"
+                ? "var(--danger)"
+                : job.status === "cancelled"
+                    ? "var(--warning)"
+                    : "var(--primary)";
         badge.innerHTML = `<span class="status-dot" style="background:${dotColor}"></span>${escapeHtml(job.status.toUpperCase())} · ${escapeHtml(job.progress_message)}`;
     }
 
@@ -1340,15 +1945,24 @@ function renderSelectedJobDetail() {
     const artifactLabels = {
         baseline: "Download Baseline CSV",
         repaired: "Download Repaired CSV",
-        acl: "Download ACL CSV",
+        acl: "Download ACL Raw CSV",
         acl_repaired: "Download ACL Repaired CSV",
         report: "Comparison Report JSON",
         config: "Configuration JSON",
-        scaler: "Scaler JSON"
+        scaler: "Scaler JSON",
+        logical_loss_selection: "Logical-Loss Selection JSON",
+        logical_loss_history: "Logical-Loss History JSON"
     };
 
+    const isActive = job.status === "queued" || job.status === "running";
     const softInfo = report && report.configured_soft_rules ? report.configured_soft_rules : null;
     const logicalInfo = report && report.logical_training ? report.logical_training : null;
+    const breakdown = report && report.constraint_breakdown ? report.constraint_breakdown : null;
+    const builtinInfo = breakdown && breakdown.builtin_ohlcv ? breakdown.builtin_ohlcv : null;
+    const userHardInfo = breakdown && breakdown.user_hard_rules ? breakdown.user_hard_rules : null;
+    const userSoftInfo = breakdown && breakdown.user_soft_rules ? breakdown.user_soft_rules : null;
+    const unsupportedRules = breakdown && Array.isArray(breakdown.unsupported_rules) ? breakdown.unsupported_rules : [];
+    const breakdownWarnings = breakdown && Array.isArray(breakdown.warnings) ? breakdown.warnings : [];
 
     container.innerHTML = `
         <div class="job-summary-grid">
@@ -1358,7 +1972,7 @@ function renderSelectedJobDetail() {
             </div>
             <div class="validation-stat">
                 <div class="validation-stat-label">Configuration</div>
-                <div class="validation-stat-value" style="font-size:12px;font-weight:500;">epochs=${escapeHtml(cfg.epochs)} · seq=${escapeHtml(cfg.sequence_length)} · hidden=${escapeHtml(cfg.hidden_dim)}<br/>skip=${escapeHtml(cfg.recovery_input_skip)} · device=${escapeHtml(cfg.device || "cpu")}</div>
+                <div class="validation-stat-value" style="font-size:12px;font-weight:500;">epochs=${escapeHtml(cfg.epochs)} · seq=${escapeHtml(cfg.sequence_length)} · hidden=${escapeHtml(cfg.hidden_dim)}<br/>skip=${escapeHtml(cfg.recovery_input_skip)} · strict=${escapeHtml(Boolean(cfg.strict_rule_enforcement))} · device=${escapeHtml(cfg.device || "cpu")}</div>
             </div>
             <div class="validation-stat">
                 <div class="validation-stat-label">Status &amp; Stage</div>
@@ -1370,7 +1984,20 @@ function renderSelectedJobDetail() {
             </div>
         </div>
 
+        ${isActive ? `
+            <div class="validation-stat" style="margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+                <div style="font-size:12px;color:var(--text-light);line-height:1.5;">
+                    <strong>Cooperative Cancellation:</strong> Queued jobs cancel immediately. Running CPU jobs stop at the next safe epoch/stage checkpoint without marking results completed.
+                </div>
+                <button class="btn btn-danger btn-sm" id="cancel-job-btn" ${job.cancellation_requested ? "disabled" : ""} onclick="cancelGenerationJob('${escapeHtml(job.id)}')">
+                    ${job.cancellation_requested ? "Cancelling at checkpoint..." : "Cancel Job"}
+                </button>
+            </div>
+        ` : ""}
+
         ${job.error_message ? `<div class="error-banner">${escapeHtml(job.error_message)}</div>` : ""}
+
+        ${breakdownWarnings.length > 0 ? `<div class="error-banner" style="background:rgba(245,158,11,0.12);border-color:rgba(245,158,11,0.45);color:inherit;"><strong>Constraint Enforcement Notice:</strong> ${breakdownWarnings.map(w => escapeHtml(w)).join(" ")}</div>` : ""}
 
         ${res ? `
             <div class="job-summary-grid">
@@ -1379,7 +2006,7 @@ function renderSelectedJobDetail() {
                     <div class="validation-stat-value">${escapeHtml(res.generated_sequences)} × ${escapeHtml(res.sequence_length)} = ${escapeHtml(res.generated_timepoints)}</div>
                 </div>
                 <div class="validation-stat">
-                    <div class="validation-stat-label">OHLCV Violations (Base → Repaired)</div>
+                    <div class="validation-stat-label">${userHardInfo && userHardInfo.checked_count > 0 ? "Checked Hard Violations (Base → Repaired)" : "Built-in OHLCV Violations (Base → Repaired)"}</div>
                     <div class="validation-stat-value">${escapeHtml(res.baseline_violations)} → ${escapeHtml(res.repaired_violations)}</div>
                 </div>
                 <div class="validation-stat">
@@ -1391,6 +2018,27 @@ function renderSelectedJobDetail() {
                     <div class="validation-stat-value">${logicalInfo && logicalInfo.enabled ? `Selected weight=${escapeHtml(logicalInfo.selected_weight)}` : "Disabled (baseline + repair)"}</div>
                 </div>
             </div>
+
+            ${breakdown ? `
+                <div class="job-summary-grid">
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">Built-in OHLCV (Enforced)</div>
+                        <div class="validation-stat-value">${escapeHtml(builtinInfo?.before_repair_violations ?? 0)} → ${escapeHtml(builtinInfo?.after_repair_violations ?? 0)}<br/><span style="font-weight:400;font-size:12px;">OHLCV projection repair</span></div>
+                    </div>
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">User Hard Rules (Checked Only)</div>
+                        <div class="validation-stat-value">${escapeHtml(userHardInfo?.before_repair_violations ?? 0)} → ${escapeHtml(userHardInfo?.after_repair_violations ?? 0)}<br/><span style="font-weight:400;font-size:12px;">${escapeHtml(userHardInfo?.checked_count ?? 0)} rule(s) · not enforced</span></div>
+                    </div>
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">User Soft Rules</div>
+                        <div class="validation-stat-value">${escapeHtml(userSoftInfo?.before_repair_violations ?? 0)} → ${escapeHtml(userSoftInfo?.after_repair_violations ?? 0)}<br/><span style="font-weight:400;font-size:12px;">${escapeHtml(userSoftInfo?.checked_count ?? 0)} rule(s)${userSoftInfo?.used_in_logical_training ? " · logical loss" : ""}</span></div>
+                    </div>
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">Unsupported Rules</div>
+                        <div class="validation-stat-value">${escapeHtml(unsupportedRules.length)}</div>
+                    </div>
+                </div>
+            ` : ""}
 
             <div class="validation-stat" style="margin-bottom:12px;">
                 <div class="validation-stat-label">Fidelity &amp; Diversity Availability (Live Demonstration Scope)</div>
@@ -1411,10 +2059,15 @@ function renderSelectedJobDetail() {
                     </div>
                 </div>
             ` : ""}
+
+            <div id="generated-preview-container"></div>
         ` : ""}
 
         ${job.log_text ? `<div class="job-log-box">${escapeHtml(job.log_text)}</div>` : ""}
     `;
+    if (res && appState.previewState.jobId === job.id && appState.previewState.data) {
+        renderGeneratedPreviewPanel();
+    }
 }
 
 function renderGeneratorPage() {
@@ -1442,7 +2095,7 @@ function renderGeneratorPage() {
             activeList.innerHTML = enabled.map(r => `
                 <div class="active-rule">
                     <span>${escapeHtml(r.name)} (<code>${escapeHtml(r.feature)} ${escapeHtml(r.operator)}</code>)</span>
-                    <span class="status status-success">${escapeHtml(r.kind)}</span>
+                    <span class="status ${r.kind === "hard" ? "status-warning" : "status-success"}">${r.kind === "hard" ? "hard (check-only)" : escapeHtml(r.kind)}</span>
                 </div>
             `).join("");
         }
@@ -1456,16 +2109,31 @@ function renderGeneratorPage() {
         if (appState.jobs.length === 0) {
             jobsBody.innerHTML = `<tr><td colspan="6" class="empty-state">No generation jobs recorded in SQLite yet.</td></tr>`;
         } else {
-            jobsBody.innerHTML = appState.jobs.map(j => `
-                <tr>
-                    <td><code>${escapeHtml(j.id)}</code></td>
-                    <td><code>${escapeHtml(j.dataset_id.slice(0, 12))}</code></td>
-                    <td><span class="status ${j.status === "completed" ? "status-success" : j.status === "failed" ? "status-danger" : "status-info"}">${escapeHtml(j.status)}</span></td>
-                    <td>${escapeHtml(j.progress_pct)}% (${escapeHtml(j.progress_message)})</td>
-                    <td>${escapeHtml(new Date(j.created_at).toLocaleString())}</td>
-                    <td><button class="btn btn-ghost btn-sm" onclick="inspectGenerationJob('${escapeHtml(j.id)}')">Inspect</button></td>
-                </tr>
-            `).join("");
+            jobsBody.innerHTML = appState.jobs.map(j => {
+                const statusClass = j.status === "completed"
+                    ? "status-success"
+                    : j.status === "failed"
+                        ? "status-danger"
+                        : j.status === "cancelled"
+                            ? "status-warning"
+                            : "status-info";
+                const canCancel = j.status === "queued" || j.status === "running";
+                return `
+                    <tr>
+                        <td><code>${escapeHtml(j.id)}</code></td>
+                        <td><code>${escapeHtml(j.dataset_id.slice(0, 12))}</code></td>
+                        <td><span class="status ${statusClass}">${escapeHtml(j.status)}</span></td>
+                        <td>${escapeHtml(j.progress_pct)}% (${escapeHtml(j.progress_message)})</td>
+                        <td>${escapeHtml(new Date(j.created_at).toLocaleString())}</td>
+                        <td>
+                            <div class="rule-actions">
+                                <button class="btn btn-ghost btn-sm" onclick="inspectGenerationJob('${escapeHtml(j.id)}')">Inspect</button>
+                                ${canCancel ? `<button class="btn btn-danger btn-sm" ${j.cancellation_requested ? "disabled" : ""} onclick="cancelGenerationJob('${escapeHtml(j.id)}')">${j.cancellation_requested ? "Cancelling" : "Cancel"}</button>` : ""}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
         }
     }
 
@@ -1495,6 +2163,12 @@ function renderAnalyticsPage() {
             const res = detail.result;
             const rep = detail.report || res.summary || {};
             const feats = rep.features || null;
+            const breakdown = rep.constraint_breakdown || null;
+            const builtinInfo = breakdown && breakdown.builtin_ohlcv ? breakdown.builtin_ohlcv : null;
+            const userHardInfo = breakdown && breakdown.user_hard_rules ? breakdown.user_hard_rules : null;
+            const userSoftInfo = breakdown && breakdown.user_soft_rules ? breakdown.user_soft_rules : null;
+            const unsupportedRules = breakdown && Array.isArray(breakdown.unsupported_rules) ? breakdown.unsupported_rules : [];
+            const hasBreakdown = Boolean(breakdown);
             demoBadge.className = "badge badge-green";
             demoBadge.textContent = `${detail.id} · Completed`;
 
@@ -1505,8 +2179,8 @@ function renderAnalyticsPage() {
                         <div class="validation-stat-value">${escapeHtml(detail.config?.dataset_filename || detail.dataset_id)} (${escapeHtml(res.generated_sequences)} × ${escapeHtml(res.sequence_length)})</div>
                     </div>
                     <div class="validation-stat">
-                        <div class="validation-stat-label">OHLCV Violations (Base → Repaired)</div>
-                        <div class="validation-stat-value">${escapeHtml(res.baseline_violations)} → ${escapeHtml(res.repaired_violations)}</div>
+                        <div class="validation-stat-label">${hasBreakdown ? "Built-in OHLCV Violations (Base → Repaired)" : "Built-in OHLCV Violations (Legacy Job)"}</div>
+                        <div class="validation-stat-value">${hasBreakdown ? `${escapeHtml(builtinInfo?.before_repair_violations ?? 0)} → ${escapeHtml(builtinInfo?.after_repair_violations ?? 0)}` : `${escapeHtml(res.baseline_violations)} → ${escapeHtml(res.repaired_violations)}`}</div>
                     </div>
                     <div class="validation-stat">
                         <div class="validation-stat-label">Values Modified by Repair</div>
@@ -1517,6 +2191,26 @@ function renderAnalyticsPage() {
                         <div class="validation-stat-value">Not available</div>
                     </div>
                 </div>
+                ${hasBreakdown ? `
+                    <div class="job-summary-grid">
+                        <div class="validation-stat">
+                            <div class="validation-stat-label">User Hard Rules (Checked Only · Base → Repaired)</div>
+                            <div class="validation-stat-value">${escapeHtml(userHardInfo?.before_repair_violations ?? 0)} → ${escapeHtml(userHardInfo?.after_repair_violations ?? 0)}</div>
+                        </div>
+                        <div class="validation-stat">
+                            <div class="validation-stat-label">User Soft Rules (Base → Repaired)</div>
+                            <div class="validation-stat-value">${escapeHtml(userSoftInfo?.before_repair_violations ?? 0)} → ${escapeHtml(userSoftInfo?.after_repair_violations ?? 0)}</div>
+                        </div>
+                        <div class="validation-stat">
+                            <div class="validation-stat-label">Unsupported Rules</div>
+                            <div class="validation-stat-value">${escapeHtml(unsupportedRules.length)}</div>
+                        </div>
+                        <div class="validation-stat">
+                            <div class="validation-stat-label">Combined Checked Hard (Built-in + User Hard)</div>
+                            <div class="validation-stat-value">${escapeHtml(res.baseline_violations)} → ${escapeHtml(res.repaired_violations)}</div>
+                        </div>
+                    </div>
+                ` : ""}
                 ${feats ? `
                     <div class="table-wrap">
                         <table class="data-table">
@@ -1549,7 +2243,7 @@ function renderAnalyticsPage() {
                             backgroundColor: "#2563eb"
                         }]
                     },
-                    options: { responsive: true }
+                    options: { responsive: true, maintainAspectRatio: false }
                 });
             }
         }
@@ -1599,7 +2293,8 @@ function renderAnalyticsPage() {
                     data: [s.baseline_recovery_gain_mean || 0, s.skip_recovery_gain_mean || 0],
                     backgroundColor: ["#2563eb", "#f59e0b"]
                 }]
-            }
+            },
+            options: { responsive: true, maintainAspectRatio: false }
         });
         upsertChart("anaRank", "lossCurveChart", {
             type: "bar",
@@ -1610,7 +2305,8 @@ function renderAnalyticsPage() {
                     data: [s.baseline_flat_rank_mean || 0, s.skip_flat_rank_mean || 0],
                     backgroundColor: ["#10b981", "#8b5cf6"]
                 }]
-            }
+            },
+            options: { responsive: true, maintainAspectRatio: false }
         });
     }
     if (p2 && p2.summary) {
@@ -1630,7 +2326,8 @@ function renderAnalyticsPage() {
                     ],
                     backgroundColor: ["#ef4444", "#10b981", "#f59e0b", "#10b981"]
                 }]
-            }
+            },
+            options: { responsive: true, maintainAspectRatio: false }
         });
     }
 }

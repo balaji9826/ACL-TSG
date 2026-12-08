@@ -85,6 +85,22 @@ class DatasetListResponse(BaseModel):
     total: int
 
 
+class DatasetDependenciesResponse(BaseModel):
+    dataset_id: str
+    filename: str
+    job_ids: list[str] = Field(default_factory=list)
+    active_job_ids: list[str] = Field(default_factory=list)
+    experiment_ids: list[str] = Field(default_factory=list)
+    can_delete: bool = True
+
+
+class DatasetDeleteResponse(BaseModel):
+    deleted: bool
+    dataset_id: str
+    filename: str
+    deleted_file: bool = False
+
+
 class RuleInput(BaseModel):
     id: str = Field(..., min_length=1)
     name: str = Field(..., min_length=1)
@@ -158,6 +174,10 @@ class VerifyRuleChangeResponse(BaseModel):
     applied: bool
     status: Literal["sat", "unsat", "unknown"]
     can_train: bool
+    hard_conflicts: list[dict[str, Any]] = Field(default_factory=list)
+    soft_tradeoffs: list[dict[str, Any]] = Field(default_factory=list)
+    unknown_rule_ids: list[str] = Field(default_factory=list)
+    recommendations: list[dict[str, Any]] = Field(default_factory=list)
     rules: list[dict[str, Any]]
 
 
@@ -197,6 +217,7 @@ class GenerationJobRequest(BaseModel):
     recovery_input_skip: bool = False
     logical_loss_weights: list[float] = Field(default_factory=list)
     price_floor: float = Field(1e-12, gt=0.0)
+    strict_rule_enforcement: bool = False
     device: Literal["cpu"] = "cpu"
 
 
@@ -212,9 +233,32 @@ class GenerationJobRecord(BaseModel):
     output_dir: str | None = None
     log_text: str
     error_message: str | None = None
+    cancellation_requested: bool = False
     created_at: str
     started_at: str | None = None
     completed_at: str | None = None
+
+
+class JobCancelResponse(BaseModel):
+    id: str
+    status: Literal["queued", "running", "completed", "failed", "cancelled"]
+    cancellation_requested: bool
+    progress_message: str
+    message: str
+
+
+class GeneratedPreviewResponse(BaseModel):
+    job_id: str
+    artifact: str
+    available_preview_artifacts: list[str] = Field(default_factory=list)
+    total_rows: int
+    offset: int
+    limit: int
+    columns: list[str] = Field(default_factory=list)
+    rows: list[dict[str, Any]] = Field(default_factory=list)
+    sequence_ids: list[int] = Field(default_factory=list)
+    selected_sequence_id: int | None = None
+    chart_series: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class GenerationJobDetailResponse(GenerationJobRecord):
