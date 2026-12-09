@@ -43,6 +43,7 @@ const appState = {
     jobs: [],
     experiments: [],
     researchPhases: [],
+    stageEReport: null,
     selectedJobId: null,
     selectedJobDetail: null,
     selectedEvalJobId: null,
@@ -330,7 +331,7 @@ function initGlobalFilter() {
 async function refreshAllData() {
     setBannerError(null);
     try {
-        const [health, datasetsResp, rulesResp, scansResp, jobsResp, expResp, researchResp] =
+        const [health, datasetsResp, rulesResp, scansResp, jobsResp, expResp, researchResp, stageEResp] =
             await Promise.all([
                 apiFetch("/api/health"),
                 apiFetch("/api/datasets"),
@@ -338,7 +339,8 @@ async function refreshAllData() {
                 apiFetch("/api/conflicts/scans"),
                 apiFetch("/api/jobs"),
                 apiFetch("/api/experiments"),
-                apiFetch("/api/research/phases")
+                apiFetch("/api/research/phases"),
+                apiFetch("/api/research/stage-e").catch(() => ({ available: false, summary: null }))
             ]);
 
         appState.health = health;
@@ -348,6 +350,7 @@ async function refreshAllData() {
         appState.jobs = jobsResp.jobs || [];
         appState.experiments = expResp.experiments || [];
         appState.researchPhases = researchResp.phases || [];
+        appState.stageEReport = stageEResp || null;
 
         if (!appState.selectedDataset && appState.datasets.length > 0) {
             appState.selectedDataset = appState.datasets[0];
@@ -2809,6 +2812,7 @@ function renderAnalyticsPage() {
     }
 
     renderCrossJobCompare();
+    renderStageEValidation();
 
     const grid = document.getElementById("analytics-kpi-grid");
     const p47 = appState.researchPhases.find(p => p.phase === "Phase 4.7");
@@ -2891,6 +2895,175 @@ function renderAnalyticsPage() {
             options: { responsive: true, maintainAspectRatio: false }
         });
     }
+}
+
+function reproduceStageEConfig() {
+    const se = appState.stageEReport?.summary;
+    const e2Cfg = se?.e2_multiseed?.common_config || {};
+    const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el && v !== undefined && v !== null) el.value = String(v);
+    };
+    setVal("seq-length", e2Cfg.sequence_length ?? 8);
+    setVal("gen-epochs", e2Cfg.epochs ?? 5);
+    setVal("gen-hidden-dim", e2Cfg.hidden_dim ?? 8);
+    setVal("gen-batch-size", e2Cfg.batch_size ?? 32);
+    setVal("gen-seed", 42);
+    const weightsEl = document.getElementById("gen-logic-weights");
+    if (weightsEl) {
+        const rawArr = Array.isArray(e2Cfg.logical_loss_weights) ? e2Cfg.logical_loss_weights.map(Number) : [0.0, 0.1];
+        const matchedOpt = Array.from(weightsEl.options).find(opt => {
+            if (!opt.value) return false;
+            const optNums = opt.value.split(",").map(Number);
+            return optNums.length === rawArr.length && optNums.every((v, idx) => Math.abs(v - rawArr[idx]) < 1e-12);
+        });
+        if (matchedOpt) {
+            weightsEl.value = matchedOpt.value;
+        } else {
+            const wStr = rawArr.map(v => (Number.isInteger(v) ? v.toFixed(1) : String(v))).join(",");
+            const opt = document.createElement("option");
+            opt.value = wStr;
+            opt.textContent = `Stage E2 weights [${wStr}]`;
+            weightsEl.appendChild(opt);
+            weightsEl.value = wStr;
+        }
+    }
+    navigateTo("generator");
+    showToast("Loaded Stage E2 benchmark configuration into Generator.", "success");
+}
+
+function renderStageEValidation() {
+    const badge = document.getElementById("analytics-stage-e-badge");
+    const body = document.getElementById("analytics-stage-e-body");
+    if (!body) return;
+
+    const payload = appState.stageEReport;
+    if (!payload || !payload.available || !payload.summary) {
+        if (badge) {
+            badge.className = "badge badge-gray";
+            badge.textContent = "Unavailable";
+        }
+        body.innerHTML = `<div class="empty-state">Stage E benchmark summary is currently unavailable on disk.</div>`;
+        return;
+    }
+
+    const s = payload.summary;
+    const env = s.environment || {};
+    const ds = s.dataset || {};
+    const e2 = s.e2_multiseed || {};
+    const e2Cfg = e2.common_config || {};
+    const metrics = e2.statistics?.metrics || {};
+    const eff = e2.statistics?.efficiency || {};
+    const e5 = s.e5_robustness || {};
+    const e5Cases = Array.isArray(e5.cases) ? e5.cases : [];
+
+    if (badge) {
+        badge.className = "badge badge-blue";
+        badge.textContent = `N=${(e2.seeds || []).length} paired seeds · Exploratory`;
+    }
+
+    const fmt = (v, d = 5) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? "Unavailable" : Number(v).toFixed(d));
+    const metricOrder = [
+        ["raw_builtin_violations", 2],
+        ["repaired_builtin_violations", 2],
+        ["soft_rule_violations", 2],
+        ["return_mean_w1", 5],
+        ["close_log_return_w1", 5],
+        ["close_level_w1", 2],
+        ["return_correlation_mae", 5],
+        ["rolling_volatility_w1", 5],
+        ["sequence_acf1_abs_error", 4],
+        ["effective_covariance_rank", 4],
+        ["near_duplicate_rate_001", 4],
+        ["tstr_close_rmse", 5]
+    ];
+
+    const rowsHtml = metricOrder.map(([key, dec]) => {
+        const m = metrics[key];
+        if (!m || m.status !== "ok") {
+            return `<tr><td>${escapeHtml(m?.label || key)}</td><td colspan="5" style="color:var(--text-secondary);">Unavailable</td></tr>`;
+        }
+        const bs = m.baseline_summary || {};
+        const ac = m.acl_summary || {};
+        const df = m.paired_difference || {};
+        const tP = df.paired_t_p_exploratory !== null && df.paired_t_p_exploratory !== undefined ? Number(df.paired_t_p_exploratory).toFixed(4) : "—";
+        const wP = df.wilcoxon_p_exploratory !== null && df.wilcoxon_p_exploratory !== undefined ? Number(df.wilcoxon_p_exploratory).toFixed(4) : "—";
+        return `
+            <tr>
+                <td><strong>${escapeHtml(m.label)}</strong></td>
+                <td>${escapeHtml(fmt(bs.mean, dec))} ± ${escapeHtml(fmt(bs.sd, dec))}</td>
+                <td>${escapeHtml(fmt(ac.mean, dec))} ± ${escapeHtml(fmt(ac.sd, dec))}</td>
+                <td>${df.mean >= 0 ? "+" : ""}${escapeHtml(fmt(df.mean, dec))}</td>
+                <td>${escapeHtml(tP)} / ${escapeHtml(wP)}</td>
+                <td>${escapeHtml(`${df.n_improved}/${df.n_worsened}/${df.n_equal}`)}</td>
+            </tr>
+        `;
+    }).join("");
+
+    const e5Html = e5Cases.map(c => {
+        const cfg = c.config || {};
+        const bm = c.baseline_metrics || {};
+        const am = c.acl_metrics || {};
+        return `
+            <tr>
+                <td><code>${escapeHtml(c.run_id)}</code></td>
+                <td>seq=${escapeHtml(cfg.sequence_length)} · w=${escapeHtml(cfg.selected_logical_loss_weight)}</td>
+                <td>${escapeHtml(fmt(bm.raw_builtin_violations, 0))} → ${escapeHtml(fmt(bm.repaired_builtin_violations, 0))} / ${escapeHtml(fmt(am.raw_builtin_violations, 0))} → ${escapeHtml(fmt(am.repaired_builtin_violations, 0))}</td>
+                <td>${escapeHtml(fmt(bm.effective_covariance_rank, 3))} / ${escapeHtml(fmt(am.effective_covariance_rank, 3))}</td>
+                <td>${escapeHtml(fmt(bm.tstr_close_rmse, 5))} / ${escapeHtml(fmt(am.tstr_close_rmse, 5))}</td>
+            </tr>
+        `;
+    }).join("");
+
+    body.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+            <div style="font-size:13px;color:var(--text-secondary);">
+                Dataset: <strong>${escapeHtml(ds.filename || "stock_data.csv")}</strong> (<code>${escapeHtml(String(ds.sha256 || "").slice(0, 12))}</code>) ·
+                Seeds: <code>${escapeHtml((e2.seeds || []).join(", "))}</code> ·
+                Config: <code>ep=${escapeHtml(e2Cfg.epochs)}, hid=${escapeHtml(e2Cfg.hidden_dim)}, seq=${escapeHtml(e2Cfg.sequence_length)}, bs=${escapeHtml(e2Cfg.batch_size)}</code> ·
+                Stack: <code>py ${escapeHtml(env.python)}, torch ${escapeHtml(env.torch)}</code>
+            </div>
+            <button class="btn btn-primary btn-sm" id="stage-e-reproduce-btn" onclick="reproduceStageEConfig()">Reproduce E2 Config in Generator</button>
+        </div>
+        <div class="compat-warning-box" style="margin-bottom:14px;">
+            <strong>Research Scope &amp; Statistical Notice:</strong>
+            Single financial OHLCV dataset available (<code>energy_data.csv</code> excluded as non-OHLCV telemetry).
+            Because N=${escapeHtml((e2.seeds || []).length)} matched seeds (Wilcoxon min p=0.0625), all p-values are strictly exploratory.
+            Baseline fit: <strong>${escapeHtml(fmt(eff.baseline_training_seconds?.mean, 2))}s</strong> vs ACL fit: <strong>${escapeHtml(fmt(eff.acl_candidate_training_seconds?.mean, 2))}s</strong> (Peak Python traced memory: <strong>${escapeHtml(fmt(eff.peak_traced_python_mb?.mean, 1))} MB</strong>).
+        </div>
+        <div class="table-wrap" style="margin-bottom:16px;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Baseline (Mean ± SD)</th>
+                        <th>ACL-TSG (Mean ± SD)</th>
+                        <th>Mean Delta</th>
+                        <th>Exploratory p (t / W)</th>
+                        <th>W / L / T</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+        </div>
+        ${e5Cases.length ? `
+            <h4 class="card-title" style="font-size:14px;margin-bottom:8px;">Robustness &amp; Generalization Probes (E5, Seed=42)</h4>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Run</th>
+                            <th>Perturbation / Selected Weight</th>
+                            <th>Raw → Repaired Built-in (Base / ACL)</th>
+                            <th>Eff. Rank (Base / ACL)</th>
+                            <th>TSTR Close RMSE (Base / ACL)</th>
+                        </tr>
+                    </thead>
+                    <tbody>${e5Html}</tbody>
+                </table>
+            </div>
+        ` : ""}
+    `;
 }
 
 async function openExperimentEvaluation(jobId) {

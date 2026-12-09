@@ -400,6 +400,37 @@ def _collect_historical_research_phases() -> list[dict[str, Any]]:
             },
         })
 
+    # Stage E (Multi-Seed & Robustness Validation)
+    se_path = results_dir / "stage_e_validation" / "stage_e_summary.json"
+    se = _read_json_if_file(se_path)
+    if se is not None:
+        e2 = se.get("e2_multiseed", {})
+        e2_stats = e2.get("statistics", {}).get("metrics", {})
+        e2_eff = e2.get("statistics", {}).get("efficiency", {})
+        phases.append({
+            "phase": "Stage E",
+            "title": "Multi-Seed & Robustness Research Validation (N=5 Paired Seeds)",
+            "status": "completed",
+            "artifact_path": se_path.relative_to(REPO_ROOT).as_posix(),
+            "available": True,
+            "summary": {
+                "seeds": e2.get("seeds"),
+                "soft_rule": e2.get("rule"),
+                "selected_weights_per_seed": [
+                    (r.get("config") or {}).get("selected_logical_loss_weight")
+                    for r in e2.get("runs", [])
+                ],
+                "exploratory_note": "N=5 paired seeds (two-sided exact Wilcoxon min p=0.0625 > 0.05; inferential p-values are exploratory only).",
+                "soft_rule_violations_baseline_mean": (e2_stats.get("soft_rule_violations") or {}).get("baseline_summary", {}).get("mean"),
+                "soft_rule_violations_acl_mean": (e2_stats.get("soft_rule_violations") or {}).get("acl_summary", {}).get("mean"),
+                "effective_rank_baseline_mean": (e2_stats.get("effective_covariance_rank") or {}).get("baseline_summary", {}).get("mean"),
+                "effective_rank_acl_mean": (e2_stats.get("effective_covariance_rank") or {}).get("acl_summary", {}).get("mean"),
+                "tstr_close_rmse_baseline_mean": (e2_stats.get("tstr_close_rmse") or {}).get("baseline_summary", {}).get("mean"),
+                "tstr_close_rmse_acl_mean": (e2_stats.get("tstr_close_rmse") or {}).get("acl_summary", {}).get("mean"),
+                "total_pipeline_seconds_mean": (e2_eff.get("total_pipeline_seconds") or {}).get("mean"),
+            },
+        })
+
     return phases
 
 
@@ -1119,6 +1150,37 @@ def create_app(
             readonly=True,
             phases=[HistoricalPhaseSummary(**item) for item in phases],
             total=len(phases),
+        )
+
+    @application.get("/api/research/stage-e")
+    def get_stage_e_research_summary() -> JSONResponse:
+        se_path = TIMEGAN_DIR / "results" / "stage_e_validation" / "stage_e_summary.json"
+        try:
+            rel_path = se_path.relative_to(REPO_ROOT).as_posix()
+        except ValueError:
+            rel_path = "timegan/results/stage_e_validation/stage_e_summary.json"
+        se = _read_json_if_file(se_path)
+        if se is None:
+            return JSONResponse(
+                content=sanitize_json(
+                    {
+                        "available": False,
+                        "readonly": True,
+                        "artifact_path": rel_path,
+                        "summary": None,
+                        "message": "Stage E summary artifact is not present on disk.",
+                    }
+                )
+            )
+        return JSONResponse(
+            content=sanitize_json(
+                {
+                    "available": True,
+                    "readonly": True,
+                    "artifact_path": rel_path,
+                    "summary": se,
+                }
+            )
         )
 
     return application

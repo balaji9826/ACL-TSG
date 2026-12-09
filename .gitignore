@@ -53,3 +53,5 @@ timegan/results/**/baseline_generated.csv
 timegan/results/**/repaired_generated.csv
 timegan/results/**/acl_generated.csv
 timegan/results/**/acl_repaired.csv
+timegan/results/stage_e_validation/**/pipeline/
+timegan/results/stage_e_validation/**/inputs/
