@@ -2077,11 +2077,12 @@ function renderSelectedJobDetail() {
                         <div style="font-size:13px;line-height:1.6;">
                             Candidate: <strong>${escapeHtml(primaryKey)}</strong> ·
                             Return Mean W1: <strong>${formatNum(pSum.return_mean_w1, 5)}</strong> ·
+                            Close Level W1: <strong>${formatNum(pSum.close_level_w1, 2)}</strong> ·
                             TSTR Close RMSE: <strong>${formatNum(pSum.tstr_close_rmse, 5)}</strong> ·
                             Close ACF(1): <strong>${formatNum(pSum.sequence_acf1_mean, 4)}</strong> ·
                             Effective Rank: <strong>${formatNum(pSum.effective_covariance_rank, 2)}</strong> ·
                             Near-Dup @0.01: <strong>${escapeHtml(formatPercent(pSum.near_duplicate_rate_001))}</strong> ·
-                            Mode Collapse Risk: <strong>${escapeHtml(pSum.mode_collapse_risk || "Unavailable")}</strong>
+                            Mode Collapse Risk: <strong>${escapeHtml(pSum.mode_collapse_risk || "Unavailable")}</strong> (${escapeHtml(pSum.collapse_type || "Unavailable")})
                             ${softInfo ? `<br/>Soft rules checked: <strong>${escapeHtml(Object.keys(softInfo.baseline_evaluations || {}).length)}</strong> (conflict status: <code>${escapeHtml(softInfo.conflict_status)}</code>)` : ""}
                             <div class="mt-16" style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="loadJobEvaluation('${escapeHtml(job.id)}'); navigateTo('analytics');">View Stage C Visual Analytics &amp; Comparison</button></div>
                         </div>
@@ -2740,11 +2741,11 @@ function renderAnalyticsPage() {
                     </div>
                     <div class="validation-stat">
                         <div class="validation-stat-label">Marginal Fidelity (Return W1 / KS)</div>
-                        <div class="validation-stat-value" style="font-size:15px;">${escapeHtml(formatNum(pSum.return_mean_w1, 5))} / ${escapeHtml(formatNum(pSum.return_mean_ks, 4))}<br/><span style="font-weight:400;font-size:12px;">Close Return W1: ${escapeHtml(formatNum(pSum.close_return_w1, 5))}</span></div>
+                        <div class="validation-stat-value" style="font-size:15px;">${escapeHtml(formatNum(pSum.return_mean_w1, 5))} / ${escapeHtml(formatNum(pSum.return_mean_ks, 4))}<br/><span style="font-weight:400;font-size:12px;">Close Ret W1: ${escapeHtml(formatNum(pSum.close_return_w1, 5))} · Close Lvl W1: ${escapeHtml(formatNum(pSum.close_level_w1, 2))}</span></div>
                     </div>
                     <div class="validation-stat">
                         <div class="validation-stat-label">Diversity &amp; Mode Collapse</div>
-                        <div class="validation-stat-value" style="font-size:15px;">Rank ${escapeHtml(formatNum(pSum.effective_covariance_rank, 2))} · Risk: ${escapeHtml(pSum.mode_collapse_risk || "Unavailable")}<br/><span style="font-weight:400;font-size:12px;">Unique: ${escapeHtml(pSum.exact_unique_sequences ?? "Unavailable")}/${escapeHtml(pSum.sequence_count ?? "Unavailable")} · Near-dup @0.01: ${escapeHtml(formatPercent(pSum.near_duplicate_rate_001))}</span></div>
+                        <div class="validation-stat-value" style="font-size:15px;">Rank ${escapeHtml(formatNum(pSum.effective_covariance_rank, 2))} · Risk: ${escapeHtml(pSum.mode_collapse_risk || "Unavailable")} (${escapeHtml(collapse?.collapse_type || pSum.collapse_type || "Unavailable")})<br/><span style="font-weight:400;font-size:12px;">Unique: ${escapeHtml(pSum.exact_unique_sequences ?? "Unavailable")}/${escapeHtml(pSum.sequence_count ?? "Unavailable")} · Near-dup @0.01: ${escapeHtml(formatPercent(pSum.near_duplicate_rate_001))}</span></div>
                     </div>
                     <div class="validation-stat">
                         <div class="validation-stat-label">Predictive Utility (Ridge Close RMSE)</div>
@@ -2771,7 +2772,12 @@ function renderAnalyticsPage() {
                 </div>
                 ${collapse && Array.isArray(collapse.reasons) && collapse.reasons.length > 0 ? `
                     <div class="${collapse.risk === "high" ? "compat-warning-box" : "compat-ok-box"}" style="margin-bottom:12px;">
-                        <strong>Diversity Assessment (${escapeHtml(collapse.risk)} risk):</strong> ${collapse.reasons.map(r => escapeHtml(r)).join(" ")}
+                        <strong>Diversity Assessment (${escapeHtml(collapse.risk)} · ${escapeHtml(collapse.collapse_type || "classified")}):</strong> ${collapse.reasons.map(r => escapeHtml(r)).join(" ")}
+                    </div>
+                ` : ""}
+                ${Array.isArray(ev.diagnostic_notes) && ev.diagnostic_notes.length > 0 ? `
+                    <div class="compat-warning-box" style="margin-bottom:12px;">
+                        <strong>Evaluation Diagnostic Notes:</strong> ${ev.diagnostic_notes.map(n => escapeHtml(n)).join(" · ")}
                     </div>
                 ` : ""}
                 ${unavail.length > 0 ? `

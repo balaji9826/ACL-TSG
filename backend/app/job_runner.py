@@ -685,6 +685,11 @@ class JobExecutionManager:
             after_violations = builtin_after + int(user_hard_after["total_violations"])
 
             warnings_list: list[str] = []
+            if base_config.epochs < 5:
+                warnings_list.append(
+                    f"Low training budget (epochs={base_config.epochs} < 5): CPU runs under 5 epochs leave "
+                    "TimeGAN Embedder/Recovery undertrained and commonly produce low-variance near-duplicate sequences."
+                )
             if custom_hard_meta:
                 failing_after_ids = [
                     rid

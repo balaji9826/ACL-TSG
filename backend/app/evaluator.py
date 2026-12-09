@@ -563,20 +563,31 @@ def _assess_mode_collapse(
         return {
             "candidate": candidate_name,
             "risk": "unavailable",
+            "collapse_type": "unavailable",
             "unique_sequence_ratio": None,
             "reasons": ["Diversity diagnostic fields are missing or unavailable."],
         }
 
+    total_var = _extract_finite_float(eff_rank_obj.get("total_variance")) if isinstance(eff_rank_obj, Mapping) else None
+    eigs_raw = eff_rank_obj.get("eigenvalues") if isinstance(eff_rank_obj, Mapping) else None
+    top1_share = None
+    if isinstance(eigs_raw, (list, tuple)) and eigs_raw and total_var is not None and total_var > 0.0:
+        max_eig = max((_extract_finite_float(x) or 0.0) for x in eigs_raw)
+        top1_share = float(max_eig / total_var)
+
     real_pw = None
     real_eff = None
+    real_total_var = None
     if isinstance(real_div, Mapping):
         r_pw_obj = real_div.get("pairwise_rms_distance")
         real_pw = _extract_finite_float(r_pw_obj.get("mean")) if isinstance(r_pw_obj, Mapping) else None
         r_eff_obj = real_div.get("flattened_sequence_covariance_effective_rank")
         real_eff = _extract_finite_float(r_eff_obj.get("value")) if isinstance(r_eff_obj, Mapping) else None
+        real_total_var = _extract_finite_float(r_eff_obj.get("total_variance")) if isinstance(r_eff_obj, Mapping) else None
 
     reasons: list[str] = []
     risk = "low"
+    collapse_type = "low_risk"
 
     if (
         eff_rank_status == "UNDEFINED"
@@ -593,6 +604,20 @@ def _assess_mode_collapse(
     ):
         risk = "elevated"
 
+    if eff_rank_status == "UNDEFINED" or (unique_ratio is not None and unique_ratio < 0.25):
+        collapse_type = "severe_constant_collapse"
+    elif (near_dup_001 is not None and near_dup_001 > 0.50) or (
+        real_pw is not None and real_pw > 1e-9 and pw_mean is not None and pw_mean < 0.35 * real_pw
+    ):
+        collapse_type = "amplitude_collapse"
+    elif risk in {"high", "elevated"} and (
+        (real_eff is not None and eff_rank_val is not None and eff_rank_val < 0.30 * real_eff)
+        or (eff_rank_val is not None and eff_rank_val <= 1.25)
+    ):
+        collapse_type = "low_rank_structural"
+    elif risk == "elevated":
+        collapse_type = "moderate_diversity_deficit"
+
     if eff_rank_status == "UNDEFINED":
         reasons.append("Flattened sequence covariance has zero total variance (effective rank UNDEFINED).")
     elif eff_rank_val is not None and real_eff is not None:
@@ -602,6 +627,8 @@ def _assess_mode_collapse(
     elif eff_rank_status is None:
         reasons.append("Effective covariance rank is unavailable.")
 
+    if total_var is not None and real_total_var is not None and real_total_var > 1e-9:
+        reasons.append(f"Total covariance variance is {total_var:.5f} vs real test {real_total_var:.2f} (top-1 share: {(top1_share or 0.0) * 100:.1f}%).")
     if unique_ratio is not None and unique_ratio < 1.0:
         reasons.append(f"Exact unique sequences: {int(unique_seq_num)}/{n_seq} ({unique_ratio * 100:.1f}%).")
     if near_dup_001 is None:
@@ -616,6 +643,9 @@ def _assess_mode_collapse(
     return {
         "candidate": candidate_name,
         "risk": risk,
+        "collapse_type": collapse_type,
+        "total_variance": total_var,
+        "top1_eigenvalue_share": top1_share,
         "unique_sequence_ratio": unique_ratio,
         "reasons": reasons,
     }
@@ -773,6 +803,7 @@ def extract_candidate_summary(evaluation: Mapping[str, Any], candidate_key: str)
     ret_summary = marginal_ret.get("summary", {}) if isinstance(marginal_ret, Mapping) else {}
     lvl_summary = marginal_lvl.get("summary", {}) if isinstance(marginal_lvl, Mapping) else {}
     close_ret = (marginal_ret.get("features") or {}).get("close_log_return", {}) if isinstance(marginal_ret, Mapping) else {}
+    close_lvl = (marginal_lvl.get("features") or {}).get("close", {}) if isinstance(marginal_lvl, Mapping) else {}
 
     temporal = evaluation.get("temporal_behavior", {})
     acf_seq = temporal.get("sequence_lag1_acf", {}).get(candidate_key, {})
@@ -799,6 +830,7 @@ def extract_candidate_summary(evaluation: Mapping[str, Any], candidate_key: str)
         "close_return_ks": sanitize_json(close_ret.get("ks_statistic")),
         "level_mean_w1": sanitize_json(lvl_summary.get("mean_wasserstein_1")),
         "level_mean_ks": sanitize_json(lvl_summary.get("mean_ks_statistic")),
+        "close_level_w1": sanitize_json(close_lvl.get("wasserstein_1")),
         "sequence_acf1_mean": _extract_acf1_value(acf_seq),
         "volatility_w1": sanitize_json(vol.get("wasserstein_1")),
         "return_corr_mae": sanitize_json(ret_corr_diff.get("mean_abs_off_diagonal_difference")),
@@ -806,11 +838,15 @@ def extract_candidate_summary(evaluation: Mapping[str, Any], candidate_key: str)
         "effective_covariance_rank": sanitize_json(
             div_block.get("flattened_sequence_covariance_effective_rank", {}).get("value")
         ),
+        "total_variance": sanitize_json(
+            div_block.get("flattened_sequence_covariance_effective_rank", {}).get("total_variance")
+        ),
         "pairwise_rms_distance": sanitize_json(div_block.get("pairwise_rms_distance", {}).get("mean")),
         "near_duplicate_rate_001": _extract_near_duplicate_rate(div_block, "0.01"),
         "exact_unique_sequences": sanitize_json(div_block.get("exact_unique_sequences")),
         "sequence_count": sanitize_json(div_block.get("sequence_count")),
         "mode_collapse_risk": collapse.get("risk"),
+        "collapse_type": collapse.get("collapse_type"),
         "tstr_close_rmse": sanitize_json(pred_close.get("rmse")),
         "tstr_mean_rmse": sanitize_json(pred_cand.get("mean_feature_rmse")),
         "builtin_violations": sanitize_json(constraints.get("builtin_ohlcv", {}).get("total_violations")),
@@ -1002,6 +1038,7 @@ def evaluate_generation_outputs(
                     "reason": "All generated sequences contained non-finite or non-positive OHLC values.",
                 }
             )
+        zero_or_neg_vol = int(np.sum(seqs[:, :, 4] <= 0.0)) if seqs.ndim == 3 and seqs.shape[2] == 5 else 0
         candidate_meta[key] = {
             "key": key,
             "label": label,
@@ -1010,6 +1047,7 @@ def evaluate_generation_outputs(
             "sequence_length": int(seqs.shape[1]),
             "valid_return_sequences": int(len(valid_seqs)),
             "excluded_invalid_sequences": excluded_count,
+            "inverse_volume_zero_or_negative_count": zero_or_neg_vol,
             "warning": (
                 f"Excluded {excluded_count} of {len(seqs)} sequence(s) with non-positive OHLC or non-finite values."
                 if excluded_count > 0
@@ -1368,6 +1406,17 @@ def evaluate_generation_outputs(
         "projections": projections,
         "sequence_examples": sequence_examples,
         "unavailable_metrics": unavailable_log,
+        "diagnostic_notes": [
+            *(
+                [
+                    f"Low training budget (epochs={generation_config.get('epochs')} < 5): "
+                    "1-2 epoch TimeGAN runs leave Embedder/Recovery undertrained and commonly trigger amplitude collapse."
+                ]
+                if generation_config and isinstance(generation_config.get("epochs"), int) and generation_config.get("epochs") < 5
+                else []
+            ),
+            "level_mean_w1 averages raw dollar prices with raw share Volume (~1e6+); inspect close_level_w1 and return_mean_w1 for scale-invariant fidelity.",
+        ],
     }
 
     report["candidate_summaries"] = {
