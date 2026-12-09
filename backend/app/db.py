@@ -1193,6 +1193,7 @@ class ACLTSGDatabase:
     OUTPUT_DIR_EXTRA_ARTIFACTS: dict[str, str] = {
         "logical_loss_selection": "logical_loss_selection.json",
         "logical_loss_history": "logical_loss_history.json",
+        "evaluation": "evaluation_report.json",
     }
 
     def resolve_result_artifact(self, job_id: str, artifact_key: str) -> Path:

@@ -38,9 +38,16 @@ from backend.app.db import (  # noqa: E402
     DatabaseError,
     DatabaseNotFoundError,
 )
+from backend.app.evaluator import (  # noqa: E402
+    EvaluationConfig,
+    compare_generation_runs,
+    evaluate_generation_outputs,
+    sanitize_json,
+)
 from backend.app.job_runner import (  # noqa: E402
     DEFAULT_EXPERIMENTS_DIR,
     JobExecutionManager,
+    _rules_signature,
     serialize_rule,
     to_acl_rule,
 )
@@ -248,7 +255,7 @@ def _collect_historical_research_phases() -> list[dict[str, Any]]:
             "phase": "Phase 2",
             "title": "Return-Feature Pipeline Statistical & Temporal Fidelity",
             "status": "completed",
-            "artifact_path": str(p2_path),
+            "artifact_path": p2_path.relative_to(REPO_ROOT).as_posix(),
             "available": True,
             "summary": {
                 "baseline_violations": p2.get("rule_validation", {}).get("synthetic_baseline", {}).get("total_rule_violations"),
@@ -269,7 +276,7 @@ def _collect_historical_research_phases() -> list[dict[str, Any]]:
             "phase": "Phase 3.5",
             "title": "Differentiable Logical Loss Effectiveness Study",
             "status": "completed",
-            "artifact_path": str(p35_path),
+            "artifact_path": p35_path.relative_to(REPO_ROOT).as_posix(),
             "available": True,
             "summary": {
                 "seeds": [17, 42, 73],
@@ -289,7 +296,7 @@ def _collect_historical_research_phases() -> list[dict[str, Any]]:
             "phase": "Phase 4.1",
             "title": "Baseline Parity & Fixed Lag-1 ACF Calibration",
             "status": "completed",
-            "artifact_path": str(p41_path),
+            "artifact_path": p41_path.relative_to(REPO_ROOT).as_posix(),
             "available": True,
             "summary": {
                 "overall_parity_pass": p41.get("parity", {}).get("overall_parity_pass"),
@@ -307,7 +314,7 @@ def _collect_historical_research_phases() -> list[dict[str, Any]]:
             "phase": "Phase 4.2",
             "title": "Temporal Collapse Diagnosis (Read-Only)",
             "status": "completed_no_go",
-            "artifact_path": str(p42_path),
+            "artifact_path": p42_path.relative_to(REPO_ROOT).as_posix(),
             "available": True,
             "summary": {
                 "decision": "NO-GO for fixed ACF tuning",
@@ -324,7 +331,7 @@ def _collect_historical_research_phases() -> list[dict[str, Any]]:
             "phase": "Phase 4.3",
             "title": "Training-Stage Diversity Diagnosis",
             "status": p43.get("status", "completed"),
-            "artifact_path": str(p43_path),
+            "artifact_path": p43_path.relative_to(REPO_ROOT).as_posix(),
             "available": True,
             "summary": {
                 "total_wall_seconds": p43.get("total_wall_seconds"),
@@ -341,7 +348,7 @@ def _collect_historical_research_phases() -> list[dict[str, Any]]:
             "phase": "Phase 4.5",
             "title": "Reduced Joint-Objective Ablation (Arms A-F)",
             "status": "completed",
-            "artifact_path": str(p45_path),
+            "artifact_path": p45_path.relative_to(REPO_ROOT).as_posix(),
             "available": True,
             "summary": {
                 "arm_a_parity_passed": p45.get("all_passed"),
@@ -358,7 +365,7 @@ def _collect_historical_research_phases() -> list[dict[str, Any]]:
             "phase": "Phase 4.6",
             "title": "Latent Noise Utilization & Recovery Probe",
             "status": "completed",
-            "artifact_path": str(p46_path),
+            "artifact_path": p46_path.relative_to(REPO_ROOT).as_posix(),
             "available": True,
             "summary": {
                 "held_out_test_rows_read": 0,
@@ -377,7 +384,7 @@ def _collect_historical_research_phases() -> list[dict[str, Any]]:
             "phase": "Phase 4.7",
             "title": "Final Recovery Input-Skip Experiment (Matched Runtime)",
             "status": p47.get("status", "completed"),
-            "artifact_path": str(p47_path),
+            "artifact_path": p47_path.relative_to(REPO_ROOT).as_posix(),
             "available": True,
             "summary": {
                 "baseline_parity_passed": p47.get("baseline_parity", {}).get("all_passed"),
@@ -934,6 +941,154 @@ def create_app(
             path=path,
             media_type=media_type,
             filename=f"{job_id}_{path.name}",
+        )
+
+    def _load_or_compute_evaluation_sync(db: ACLTSGDatabase, job_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        job = db.get_generation_job(job_id)
+        if job["status"] != "completed":
+            raise HTTPException(
+                status_code=409,
+                detail=f"Job '{job_id}' is in status '{job['status']}'; evaluation requires a completed job.",
+            )
+        available = db.available_result_artifacts(job_id)
+        if "evaluation" in available:
+            eval_path = db.resolve_result_artifact(job_id, "evaluation")
+            return job, json.loads(eval_path.read_text(encoding="utf-8"))
+
+        # Compute read-only on-demand for earlier jobs created prior to Stage C.
+        report_path = db.resolve_result_artifact(job_id, "report")
+        output_dir = report_path.parent
+        prepared_csv = output_dir.parent / "input" / "prepared_ohlcv.csv"
+        dataset = db.get_dataset(job["dataset_id"])
+        dataset_csv = prepared_csv if prepared_csv.is_file() else db.verify_dataset_file(job["dataset_id"])
+
+        cfg_raw = dict(job.get("config") or {})
+        cfg_file = output_dir / "configuration.json"
+        if cfg_file.is_file():
+            file_cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+            for key in ("sequence_length", "train_ratio", "validation_ratio", "epochs", "hidden_dim", "num_layers", "batch_size", "seed", "selected_logical_loss_weight", "logical_loss_candidates"):
+                if key in file_cfg and key not in cfg_raw:
+                    cfg_raw[key] = file_cfg[key]
+
+        current_rules = [to_acl_rule(row) for row in db.list_rules() if row["enabled"]]
+        cfg_snapshot = {
+            "sequence_length": int(cfg_raw.get("sequence_length", 8)),
+            "train_ratio": float(cfg_raw.get("train_ratio", 0.70)),
+            "validation_ratio": float(cfg_raw.get("validation_ratio", 0.15)),
+            "epochs": int(cfg_raw.get("epochs", 1)),
+            "hidden_dim": int(cfg_raw.get("hidden_dim", 4)),
+            "num_layers": int(cfg_raw.get("num_layers", 2)),
+            "batch_size": int(cfg_raw.get("batch_size", 128)),
+            "seed": int(cfg_raw.get("seed", 42)),
+            "price_floor": float(cfg_raw.get("price_floor", 1e-12)),
+            "recovery_input_skip": False,
+            "logical_loss_weights": list(cfg_raw.get("logical_loss_weights") or cfg_raw.get("logical_loss_candidates") or []),
+            "selected_logical_loss_weight": cfg_raw.get("selected_logical_loss_weight", 0.0),
+            "rules_signature": _rules_signature(current_rules),
+        }
+        eval_cfg = EvaluationConfig(
+            sequence_length=cfg_snapshot["sequence_length"],
+            train_ratio=cfg_snapshot["train_ratio"],
+            validation_ratio=cfg_snapshot["validation_ratio"],
+            seed=cfg_snapshot["seed"],
+            price_floor=cfg_snapshot["price_floor"],
+        )
+        evaluation = evaluate_generation_outputs(
+            dataset_csv=dataset_csv,
+            output_dir=output_dir,
+            dataset_id=str(dataset["id"]),
+            dataset_filename=str(dataset["filename"]),
+            dataset_sha256=str(dataset.get("sha256") or ""),
+            generation_config=cfg_snapshot,
+            rules=current_rules,
+            eval_config=eval_cfg,
+        )
+        eval_out = output_dir / "evaluation_report.json"
+        eval_out.write_text(
+            json.dumps(sanitize_json(evaluation), indent=2, sort_keys=False, allow_nan=False),
+            encoding="utf-8",
+        )
+        return job, evaluation
+
+    @application.get("/api/jobs/{job_id}/evaluation")
+    async def get_job_evaluation(request: Request, job_id: str) -> JSONResponse:
+        db = get_db(request)
+        _, payload = await run_in_threadpool(_load_or_compute_evaluation_sync, db, job_id)
+        return JSONResponse(content=sanitize_json(payload))
+
+    @application.get("/api/compare")
+    async def compare_jobs(
+        request: Request,
+        baseline_job_id: str = Query(..., min_length=1),
+        candidate_job_id: str = Query(..., min_length=1),
+        baseline_candidate: str | None = Query(None),
+        candidate_candidate: str | None = Query(None),
+    ) -> JSONResponse:
+        db = get_db(request)
+
+        def _compute_compare() -> dict[str, Any]:
+            base_job, base_eval = _load_or_compute_evaluation_sync(db, baseline_job_id)
+            cand_job, cand_eval = _load_or_compute_evaluation_sync(db, candidate_job_id)
+            return compare_generation_runs(
+                base_eval,
+                cand_eval,
+                baseline_job_meta={
+                    "id": base_job["id"],
+                    "job_type": "acl_tsg" if base_job["config"].get("logical_loss_weights") else "baseline",
+                },
+                candidate_job_meta={
+                    "id": cand_job["id"],
+                    "job_type": "acl_tsg" if cand_job["config"].get("logical_loss_weights") else "baseline",
+                },
+                baseline_candidate_key=baseline_candidate,
+                candidate_candidate_key=candidate_candidate,
+            )
+
+        try:
+            comparison = await run_in_threadpool(_compute_compare)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=_sanitize_client_message(str(exc))) from exc
+        return JSONResponse(content=comparison)
+
+    @application.get("/api/compare/export")
+    async def export_compare_jobs(
+        request: Request,
+        baseline_job_id: str = Query(..., min_length=1),
+        candidate_job_id: str = Query(..., min_length=1),
+        baseline_candidate: str | None = Query(None),
+        candidate_candidate: str | None = Query(None),
+    ) -> JSONResponse:
+        db = get_db(request)
+
+        def _compute_export() -> dict[str, Any]:
+            base_job, base_eval = _load_or_compute_evaluation_sync(db, baseline_job_id)
+            cand_job, cand_eval = _load_or_compute_evaluation_sync(db, candidate_job_id)
+            return compare_generation_runs(
+                base_eval,
+                cand_eval,
+                baseline_job_meta={
+                    "id": base_job["id"],
+                    "job_type": "acl_tsg" if base_job["config"].get("logical_loss_weights") else "baseline",
+                },
+                candidate_job_meta={
+                    "id": cand_job["id"],
+                    "job_type": "acl_tsg" if cand_job["config"].get("logical_loss_weights") else "baseline",
+                },
+                baseline_candidate_key=baseline_candidate,
+                candidate_candidate_key=candidate_candidate,
+            )
+
+        try:
+            comparison = await run_in_threadpool(_compute_export)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=_sanitize_client_message(str(exc))) from exc
+        safe_b = re.sub(r"[^A-Za-z0-9_-]", "_", baseline_job_id)
+        safe_c = re.sub(r"[^A-Za-z0-9_-]", "_", candidate_job_id)
+        return JSONResponse(
+            content=comparison,
+            headers={
+                "Content-Disposition": f'attachment; filename="acl_tsg_compare_{safe_b}_vs_{safe_c}.json"'
+            },
         )
 
     # ------------------------------------------------------------------

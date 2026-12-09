@@ -45,6 +45,13 @@ const appState = {
     researchPhases: [],
     selectedJobId: null,
     selectedJobDetail: null,
+    selectedEvalJobId: null,
+    evaluationData: null,
+    evaluationLoading: false,
+    evaluationError: null,
+    compareData: null,
+    compareLoading: false,
+    compareError: null,
     latestVerifyResult: null,
     previewState: {
         jobId: null,
@@ -156,6 +163,9 @@ function navigateTo(page) {
     }
     const sidebar = document.getElementById("sidebar");
     if (sidebar) sidebar.classList.remove("mobile-open");
+    if (page === "analytics") {
+        renderAnalyticsPage();
+    }
 }
 
 function initSidebar() {
@@ -377,6 +387,17 @@ async function refreshAllData() {
             if (appState.previewState.jobId !== appState.selectedJobDetail.id || !appState.previewState.data) {
                 loadGeneratedPreview(appState.selectedJobDetail.id, { resetOffset: true });
             }
+        }
+
+        const firstCompleted = appState.jobs.find(j => j.status === "completed");
+        const evalTargetId =
+            appState.selectedEvalJobId && appState.jobs.some(j => j.id === appState.selectedEvalJobId && j.status === "completed")
+                ? appState.selectedEvalJobId
+                : (appState.selectedJobDetail && appState.selectedJobDetail.status === "completed"
+                    ? appState.selectedJobDetail.id
+                    : (firstCompleted ? firstCompleted.id : null));
+        if (evalTargetId && (!appState.evaluationData || appState.selectedEvalJobId !== evalTargetId) && !appState.evaluationLoading) {
+            loadJobEvaluation(evalTargetId);
         }
     } catch (error) {
         console.error("Dashboard refresh failed:", error);
@@ -1685,6 +1706,7 @@ function startJobPolling(jobId) {
                 if (detail.status === "completed") {
                     showToast(`Job ${detail.id} completed.`, "success");
                     await loadGeneratedPreview(detail.id, { resetOffset: true });
+                    await loadJobEvaluation(detail.id);
                 } else {
                     showToast(`Job ${detail.id} ${detail.status}: ${detail.error_message || ""}`, "warning");
                 }
@@ -1705,6 +1727,7 @@ async function inspectGenerationJob(jobId) {
             startJobPolling(detail.id);
         } else if (detail.status === "completed" && detail.result) {
             await loadGeneratedPreview(detail.id, { resetOffset: true });
+            await loadJobEvaluation(detail.id);
         }
     } catch (error) {
         showToast(`Could not load job ${jobId}: ${error.message}`, "error");
@@ -1951,7 +1974,8 @@ function renderSelectedJobDetail() {
         config: "Configuration JSON",
         scaler: "Scaler JSON",
         logical_loss_selection: "Logical-Loss Selection JSON",
-        logical_loss_history: "Logical-Loss History JSON"
+        logical_loss_history: "Logical-Loss History JSON",
+        evaluation: "Stage C Evaluation JSON"
     };
 
     const isActive = job.status === "queued" || job.status === "running";
@@ -2041,14 +2065,28 @@ function renderSelectedJobDetail() {
             ` : ""}
 
             <div class="validation-stat" style="margin-bottom:12px;">
-                <div class="validation-stat-label">Fidelity &amp; Diversity Availability (Live Demonstration Scope)</div>
-                <div style="font-size:13px;line-height:1.6;">
-                    Per-feature baseline vs repaired summary stats: <strong>${report && report.features ? "Available below" : "Not available"}</strong> ·
-                    Return Wasserstein-1: <strong>Not available</strong> ·
-                    TSTR Predictive RMSE: <strong>Not available</strong> ·
-                    Effective Covariance Rank: <strong>Not available</strong>
-                    ${softInfo ? `<br/>Soft rules checked: <strong>${escapeHtml(Object.keys(softInfo.baseline_evaluations || {}).length)}</strong> (conflict status: <code>${escapeHtml(softInfo.conflict_status)}</code>)` : ""}
-                </div>
+                <div class="validation-stat-label">Stage C Research Evaluation Summary</div>
+                ${(() => {
+                    const ev = appState.evaluationData && appState.selectedEvalJobId === job.id ? appState.evaluationData : null;
+                    const primaryKey = ev && ev.candidates && ev.candidates.acl_repaired ? "acl_repaired" : "baseline_repaired";
+                    const pSum = ev && ev.candidate_summaries ? ev.candidate_summaries[primaryKey] : null;
+                    if (!pSum) {
+                        return `<div style="font-size:13px;line-height:1.6;">Evaluation metrics load automatically on Inspect/Completion. <button class="btn btn-ghost btn-sm" onclick="loadJobEvaluation('${escapeHtml(job.id)}'); navigateTo('analytics');">Open Analytics</button></div>`;
+                    }
+                    return `
+                        <div style="font-size:13px;line-height:1.6;">
+                            Candidate: <strong>${escapeHtml(primaryKey)}</strong> ·
+                            Return Mean W1: <strong>${formatNum(pSum.return_mean_w1, 5)}</strong> ·
+                            TSTR Close RMSE: <strong>${formatNum(pSum.tstr_close_rmse, 5)}</strong> ·
+                            Close ACF(1): <strong>${formatNum(pSum.sequence_acf1_mean, 4)}</strong> ·
+                            Effective Rank: <strong>${formatNum(pSum.effective_covariance_rank, 2)}</strong> ·
+                            Near-Dup @0.01: <strong>${escapeHtml(formatPercent(pSum.near_duplicate_rate_001))}</strong> ·
+                            Mode Collapse Risk: <strong>${escapeHtml(pSum.mode_collapse_risk || "Unavailable")}</strong>
+                            ${softInfo ? `<br/>Soft rules checked: <strong>${escapeHtml(Object.keys(softInfo.baseline_evaluations || {}).length)}</strong> (conflict status: <code>${escapeHtml(softInfo.conflict_status)}</code>)` : ""}
+                            <div class="mt-16" style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="loadJobEvaluation('${escapeHtml(job.id)}'); navigateTo('analytics');">View Stage C Visual Analytics &amp; Comparison</button></div>
+                        </div>
+                    `;
+                })()}
             </div>
 
             ${avail.length > 0 ? `
@@ -2141,92 +2179,604 @@ function renderGeneratorPage() {
 }
 
 /* ===================================
-   ANALYTICS & EXPERIMENTS (LIVE DEMO vs READ-ONLY RESEARCH)
+   ANALYTICS & EXPERIMENTS (STAGE C EVALUATION + READ-ONLY RESEARCH)
 =================================== */
 
+function formatNum(value, digits = 4) {
+    if (value === null || value === undefined || typeof value === "boolean") return "Unavailable";
+    const num = Number(value);
+    if (!Number.isFinite(num)) return "Unavailable";
+    return num.toFixed(digits);
+}
+
+function formatPercent(value, digits = 1) {
+    if (value === null || value === undefined || typeof value === "boolean") return "Unavailable";
+    const num = Number(value);
+    if (!Number.isFinite(num)) return "Unavailable";
+    return `${(num * 100).toFixed(digits)}%`;
+}
+
+const EVAL_SERIES_META = {
+    real_test: { label: "Real Test", color: "#0f172a", darkColor: "#e2e8f0", borderDash: [] },
+    real_training: { label: "Real Train", color: "#64748b", darkColor: "#94a3b8", borderDash: [4, 4] },
+    baseline_repaired: { label: "Baseline Repaired", color: "#2563eb", darkColor: "#60a5fa", borderDash: [] },
+    acl_repaired: { label: "ACL-TSG Repaired", color: "#10b981", darkColor: "#34d399", borderDash: [] },
+    baseline_raw: { label: "Baseline Raw", color: "#f59e0b", darkColor: "#fbbf24", borderDash: [5, 3] },
+    acl_raw: { label: "ACL-TSG Raw", color: "#8b5cf6", darkColor: "#a78bfa", borderDash: [5, 3] }
+};
+
+function getSeriesColor(key) {
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    const meta = EVAL_SERIES_META[key] || { color: "#2563eb", darkColor: "#60a5fa" };
+    return dark ? (meta.darkColor || meta.color) : meta.color;
+}
+
+function getSeriesLabel(key) {
+    return (EVAL_SERIES_META[key] && EVAL_SERIES_META[key].label) || key;
+}
+
+async function loadJobEvaluation(jobId) {
+    if (!jobId) return;
+    appState.selectedEvalJobId = jobId;
+    appState.evaluationLoading = true;
+    appState.evaluationError = null;
+    renderAnalyticsPage();
+    try {
+        const payload = await apiFetch(`/api/jobs/${encodeURIComponent(jobId)}/evaluation`);
+        appState.evaluationData = payload;
+        appState.evaluationError = null;
+    } catch (error) {
+        appState.evaluationData = null;
+        appState.evaluationError = error.message;
+    } finally {
+        appState.evaluationLoading = false;
+    }
+    renderSelectedJobDetail();
+    renderAnalyticsPage();
+}
+
+function onAnalyticsJobSelectChange(jobId) {
+    if (jobId) loadJobEvaluation(jobId);
+}
+
+function loadSelectedAnalyticsEvaluation() {
+    const sel = document.getElementById("analytics-job-select");
+    if (sel && sel.value) loadJobEvaluation(sel.value);
+}
+
+function renderCorrelationHeatmaps(evalData) {
+    const grid = document.getElementById("eval-corr-grid");
+    const maeBadge = document.getElementById("eval-corr-mae-badge");
+    if (!grid) return;
+
+    const corrReturns = evalData && evalData.cross_feature_correlation ? evalData.cross_feature_correlation.returns : null;
+    if (!corrReturns || !corrReturns.matrices) {
+        grid.innerHTML = `<div class="empty-state">Cross-feature correlation matrices unavailable for this run.</div>`;
+        return;
+    }
+    const feats = corrReturns.feature_names || [];
+    const shortFeat = f => f.replace("_log_return", "").replace("_log_change", "_vol").slice(0, 6);
+    const orderedKeys = ["real_test", "baseline_repaired", "acl_repaired", "baseline_raw"]
+        .filter(k => corrReturns.matrices[k]);
+
+    const diffs = corrReturns.differences_vs_real_test || {};
+    if (maeBadge) {
+        const primaryKey = corrReturns.matrices.acl_repaired ? "acl_repaired" : "baseline_repaired";
+        const diffObj = diffs[primaryKey];
+        maeBadge.textContent = diffObj && diffObj.status === "ok"
+            ? `${getSeriesLabel(primaryKey)} MAE vs Real: ${formatNum(diffObj.mean_abs_off_diagonal_difference, 4)}`
+            : "Real Test reference";
+    }
+
+    const cellStyle = val => {
+        if (val === null || val === undefined || !Number.isFinite(Number(val))) {
+            return `background:var(--surface);color:var(--text-light);`;
+        }
+        const n = Math.max(-1, Math.min(1, Number(val)));
+        const alpha = (0.12 + 0.55 * Math.abs(n)).toFixed(2);
+        return n >= 0
+            ? `background:rgba(37,99,235,${alpha});`
+            : `background:rgba(239,68,68,${alpha});`;
+    };
+
+    grid.innerHTML = orderedKeys.map(key => {
+        const block = corrReturns.matrices[key];
+        const diffInfo = diffs[key];
+        if (!block || !Array.isArray(block.matrix)) {
+            return `
+                <div class="corr-matrix-card">
+                    <div class="corr-matrix-title">${escapeHtml(getSeriesLabel(key))}</div>
+                    <div class="empty-state" style="padding:12px;">${escapeHtml(block?.reason || "Unavailable")}</div>
+                </div>
+            `;
+        }
+        return `
+            <div class="corr-matrix-card">
+                <div class="corr-matrix-title">
+                    <span>${escapeHtml(getSeriesLabel(key))}</span>
+                    ${diffInfo && diffInfo.mean_abs_off_diagonal_difference !== undefined
+                        ? `<span class="badge badge-blue">MAE ${escapeHtml(formatNum(diffInfo.mean_abs_off_diagonal_difference, 3))}</span>`
+                        : `<span class="badge badge-gray">Reference</span>`}
+                </div>
+                <table class="corr-matrix-table">
+                    <thead>
+                        <tr><th></th>${feats.map(f => `<th title="${escapeHtml(f)}">${escapeHtml(shortFeat(f))}</th>`).join("")}</tr>
+                    </thead>
+                    <tbody>
+                        ${block.matrix.map((row, ri) => `
+                            <tr>
+                                <th title="${escapeHtml(feats[ri] || "")}">${escapeHtml(shortFeat(feats[ri] || ""))}</th>
+                                ${row.map(val => `<td style="${cellStyle(val)}" title="${escapeHtml(val === null ? "N/A" : Number(val).toFixed(4))}">${val === null ? "—" : Number(val).toFixed(2)}</td>`).join("")}
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }).join("");
+}
+
+function renderWithinRunComparison(evalData) {
+    const body = document.getElementById("analytics-bva-body");
+    const badge = document.getElementById("analytics-bva-badge");
+    if (!body || !badge) return;
+
+    const bva = evalData && evalData.baseline_vs_acl_comparison ? evalData.baseline_vs_acl_comparison : null;
+    if (!bva || !bva.available || !bva.repaired_comparison) {
+        badge.className = "badge badge-gray";
+        badge.textContent = "Baseline-Only Run";
+        body.innerHTML = `
+            <div style="font-size:13px;color:var(--text-light);line-height:1.55;">
+                This job trained the Baseline TimeGAN + OHLCV Repair pipeline only (<code>logical_loss_weights=[]</code>).
+                To compare Baseline TimeGAN against ACL-TSG within the same run, choose <strong>Compare [0.0, 0.1] on Validation Split</strong> in the Generator, or compare any two saved runs in the Cross-Job Comparison section below.
+            </div>
+        `;
+        return;
+    }
+
+    const rep = bva.repaired_comparison;
+    const counts = rep.summary_counts || {};
+    const rows = Array.isArray(rep.rows) ? rep.rows : [];
+    const aclCand = evalData.reproducibility?.generation_config?.selected_logical_loss_weight;
+    badge.className = "badge badge-blue";
+    badge.textContent = `Baseline Repaired vs ACL Repaired (w=${aclCand ?? "auto"})`;
+
+    body.innerHTML = `
+        <div class="verify-summary-grid">
+            <div class="validation-stat"><div class="validation-stat-label">ACL Improved Metrics</div><div class="validation-stat-value">${escapeHtml(counts.improved ?? 0)}</div></div>
+            <div class="validation-stat"><div class="validation-stat-label">ACL Worsened Metrics</div><div class="validation-stat-value">${escapeHtml(counts.worsened ?? 0)}</div></div>
+            <div class="validation-stat"><div class="validation-stat-label">Unchanged Metrics</div><div class="validation-stat-value">${escapeHtml(counts.unchanged ?? 0)}</div></div>
+            <div class="validation-stat"><div class="validation-stat-label">Unavailable Metrics</div><div class="validation-stat-value">${escapeHtml(counts.unavailable ?? 0)}</div></div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Metric</th><th>Baseline Repaired</th><th>ACL-TSG Repaired</th><th>Delta (ACL − Base)</th><th>Outcome</th></tr></thead>
+                <tbody>
+                    ${rows.map(r => `
+                        <tr>
+                            <td>${escapeHtml(r.label)}</td>
+                            <td>${escapeHtml(formatNum(r.baseline, 5))}</td>
+                            <td>${escapeHtml(formatNum(r.candidate, 5))}</td>
+                            <td>${r.delta === null || r.delta === undefined ? "—" : `${r.delta > 0 ? "+" : ""}${Number(r.delta).toFixed(5)}`}</td>
+                            <td><span class="outcome-pill outcome-${escapeHtml(r.outcome)}">${escapeHtml(r.outcome)}</span></td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+function renderEvaluationChartsOnly() {
+    const ev = appState.evaluationData;
+    if (!ev) return;
+
+    // 1. Histogram Distribution Chart
+    const distFeature = document.getElementById("eval-dist-feature")?.value || "close_log_return";
+    const hists = ev.marginal_fidelity?.distribution_histograms || {};
+    const featHist = (hists.returns && hists.returns[distFeature]) || (hists.levels && hists.levels[distFeature]) || null;
+    if (featHist && featHist.status === "ok") {
+        const labels = featHist.bin_centers.map(v => Math.abs(v) >= 100 ? Number(v).toFixed(1) : Number(v).toFixed(4));
+        const seriesOrder = ["real_test", "baseline_repaired", "acl_repaired", "baseline_raw"].filter(k => featHist.series[k]);
+        upsertChart("evalDist", "evalDistChart", {
+            type: "line",
+            data: {
+                labels,
+                datasets: seriesOrder.map(k => ({
+                    label: getSeriesLabel(k),
+                    data: featHist.series[k],
+                    borderColor: getSeriesColor(k),
+                    backgroundColor: "transparent",
+                    borderDash: EVAL_SERIES_META[k]?.borderDash || [],
+                    borderWidth: k === "real_test" ? 2.5 : 2,
+                    tension: 0.25,
+                    pointRadius: 2
+                }))
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } },
+                scales: { y: { title: { display: true, text: "Relative Frequency" }, min: 0 } }
+            }
+        });
+    }
+
+    // 2. Autocorrelation Lag Curve
+    const acfSpace = document.getElementById("eval-acf-space")?.value || "return";
+    const acfSource = acfSpace === "level" ? ev.temporal_behavior?.level_autocorrelation : ev.temporal_behavior?.return_autocorrelation;
+    const acfFeatName = acfSpace === "level" ? "close" : "close_log_return";
+    const lagCount = acfSpace === "level"
+        ? (ev.temporal_behavior?.effective_level_max_acf_lag || 0)
+        : (ev.temporal_behavior?.effective_max_acf_lag || 0);
+    if (acfSource && lagCount >= 1) {
+        const lagKeys = Array.from({ length: lagCount }, (_, idx) => `lag_${idx + 1}`);
+        const seriesOrder = ["real_test", "baseline_repaired", "acl_repaired", "baseline_raw"].filter(
+            k => acfSource[k] && acfSource[k][acfFeatName]
+        );
+        upsertChart("evalAcf", "evalAcfChart", {
+            type: "line",
+            data: {
+                labels: lagKeys.map(k => k.replace("_", " ")),
+                datasets: seriesOrder.map(k => ({
+                    label: getSeriesLabel(k),
+                    data: lagKeys.map(lk => acfSource[k][acfFeatName][lk]),
+                    borderColor: getSeriesColor(k),
+                    backgroundColor: "transparent",
+                    borderDash: EVAL_SERIES_META[k]?.borderDash || [],
+                    borderWidth: 2,
+                    tension: 0.15
+                }))
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } },
+                scales: { y: { suggestedMin: -0.6, suggestedMax: 0.8 } }
+            }
+        });
+    }
+
+    // 3. 2D PCA & 4. 2D t-SNE Scatter Plots
+    const pca = ev.projections?.pca;
+    const pcaSub = document.getElementById("eval-pca-sub");
+    if (pca && pca.status === "ok" && pca.points) {
+        const evr = (pca.explained_variance_ratio || []).map(x => `${(x * 100).toFixed(1)}%`).join(" / ");
+        if (pcaSub) pcaSub.textContent = `Standardized return transitions · Variance explained: ${evr || "N/A"}`;
+        const order = ["real_test", "baseline_repaired", "acl_repaired", "baseline_raw"].filter(k => pca.points[k]);
+        upsertChart("evalPca", "evalPcaChart", {
+            type: "scatter",
+            data: {
+                datasets: order.map(k => ({
+                    label: getSeriesLabel(k),
+                    data: pca.points[k],
+                    backgroundColor: getSeriesColor(k),
+                    pointRadius: k === "real_test" ? 4 : 3.5
+                }))
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } }
+            }
+        });
+    } else if (pcaSub) {
+        pcaSub.textContent = `Unavailable: ${pca?.reason || "insufficient samples"}`;
+    }
+
+    const tsne = ev.projections?.tsne;
+    const tsneSub = document.getElementById("eval-tsne-sub");
+    if (tsne && tsne.status === "ok" && tsne.points) {
+        if (tsneSub) tsneSub.textContent = `Standardized return transitions · Perplexity=${tsne.perplexity}`;
+        const order = ["real_test", "baseline_repaired", "acl_repaired", "baseline_raw"].filter(k => tsne.points[k]);
+        upsertChart("evalTsne", "evalTsneChart", {
+            type: "scatter",
+            data: {
+                datasets: order.map(k => ({
+                    label: getSeriesLabel(k),
+                    data: tsne.points[k],
+                    backgroundColor: getSeriesColor(k),
+                    pointRadius: k === "real_test" ? 4 : 3.5
+                }))
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } }
+            }
+        });
+    } else if (tsneSub) {
+        tsneSub.textContent = `Unavailable: ${tsne?.reason || "insufficient samples"}`;
+    }
+
+    // 5. Sample OHLCV Sequence Comparison Chart
+    const seqIdx = parseInt(document.getElementById("eval-seq-index")?.value || "0", 10);
+    const seqExamples = ev.sequence_examples || {};
+    const seqOrder = ["real_test", "baseline_repaired", "acl_repaired", "baseline_raw"].filter(
+        k => Array.isArray(seqExamples[k]) && seqExamples[k].length > 0
+    );
+    if (seqOrder.length > 0) {
+        const refSeq = seqExamples[seqOrder[0]][Math.min(seqIdx, seqExamples[seqOrder[0]].length - 1)];
+        const stepLabels = (refSeq?.steps || []).map(t => `t${t}`);
+        upsertChart("evalSeq", "evalSeqChart", {
+            type: "line",
+            data: {
+                labels: stepLabels,
+                datasets: seqOrder.map(k => {
+                    const list = seqExamples[k];
+                    const item = list[Math.min(seqIdx, list.length - 1)];
+                    return {
+                        label: `${getSeriesLabel(k)} Close`,
+                        data: item.close,
+                        borderColor: getSeriesColor(k),
+                        backgroundColor: "transparent",
+                        borderDash: EVAL_SERIES_META[k]?.borderDash || [],
+                        borderWidth: 2,
+                        tension: 0.2
+                    };
+                })
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } }
+            }
+        });
+    }
+
+    // 6. Diversity & Mode Collapse Diagnostics Chart
+    const divMetrics = ev.diversity_and_mode_collapse?.metrics || {};
+    const divOrder = ["real_test", "baseline_repaired", "acl_repaired", "baseline_raw"].filter(k => divMetrics[k]);
+    if (divOrder.length > 0) {
+        upsertChart("evalDiversity", "evalDiversityChart", {
+            type: "bar",
+            data: {
+                labels: divOrder.map(k => getSeriesLabel(k)),
+                datasets: [
+                    {
+                        label: "Effective Covariance Rank",
+                        data: divOrder.map(k => divMetrics[k].flattened_sequence_covariance_effective_rank?.value || 0),
+                        backgroundColor: "#2563eb"
+                    },
+                    {
+                        label: "Mean Pairwise RMS Distance",
+                        data: divOrder.map(k => divMetrics[k].pairwise_rms_distance?.mean || 0),
+                        backgroundColor: "#10b981"
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } }
+            }
+        });
+    }
+}
+
+async function compareSelectedRuns() {
+    const jobA = document.getElementById("compare-job-a")?.value || "";
+    const jobB = document.getElementById("compare-job-b")?.value || "";
+    if (!jobA || !jobB) {
+        showToast("Select both a baseline job and a candidate job first.", "warning");
+        return;
+    }
+    appState.compareLoading = true;
+    appState.compareError = null;
+    renderCrossJobCompare();
+    try {
+        const data = await apiFetch(`/api/compare?baseline_job_id=${encodeURIComponent(jobA)}&candidate_job_id=${encodeURIComponent(jobB)}`);
+        appState.compareData = data;
+    } catch (error) {
+        appState.compareData = null;
+        appState.compareError = error.message;
+    } finally {
+        appState.compareLoading = false;
+    }
+    renderCrossJobCompare();
+}
+
+function renderCrossJobCompare() {
+    const body = document.getElementById("analytics-compare-body");
+    const badge = document.getElementById("compare-compat-badge");
+    const exportWrap = document.getElementById("compare-export-wrap");
+    if (!body || !badge) return;
+
+    if (appState.compareLoading) {
+        badge.className = "badge badge-blue";
+        badge.textContent = "Comparing...";
+        body.innerHTML = `<div class="empty-state">Evaluating and comparing selected runs...</div>`;
+        return;
+    }
+    if (appState.compareError) {
+        badge.className = "badge badge-gray";
+        badge.textContent = "Error";
+        body.innerHTML = `<div class="error-banner">${escapeHtml(appState.compareError)}</div>`;
+        if (exportWrap) exportWrap.innerHTML = "";
+        return;
+    }
+    const cmp = appState.compareData;
+    if (!cmp) {
+        if (exportWrap) exportWrap.innerHTML = "";
+        return;
+    }
+
+    const compat = cmp.compatibility || {};
+    const bRun = cmp.baseline_run || {};
+    const cRun = cmp.candidate_run || {};
+    const counts = cmp.summary_counts || {};
+    const rows = Array.isArray(cmp.comparison_table) ? cmp.comparison_table : [];
+
+    badge.className = compat.compatible_for_direct_comparison ? "badge badge-green" : "badge badge-gray";
+    badge.textContent = compat.strictly_comparable
+        ? "Strictly Comparable"
+        : (compat.compatible_for_direct_comparison ? "Minor Config Differences" : "Incompatible Configs Flagged");
+
+    if (exportWrap && bRun.job_id && cRun.job_id) {
+        const exportHref = `${API_BASE}/api/compare/export?baseline_job_id=${encodeURIComponent(bRun.job_id)}&candidate_job_id=${encodeURIComponent(cRun.job_id)}`;
+        exportWrap.innerHTML = `<a class="btn btn-ghost btn-sm" id="export-compare-btn" href="${escapeHtml(exportHref)}" download>Export Comparison JSON</a>`;
+    }
+
+    body.innerHTML = `
+        ${compat.warnings && compat.warnings.length > 0 ? `
+            <div class="compat-warning-box">
+                <strong>Compatibility Check Warning:</strong> ${compat.warnings.map(w => escapeHtml(w)).join(" · ")}
+            </div>
+        ` : `
+            <div class="compat-ok-box">
+                <strong>Compatibility Verified:</strong> Matching dataset SHA-256, split ratios, sequence length, epochs, hidden dimension, seed, and rules.
+            </div>
+        `}
+        <div class="verify-summary-grid">
+            <div class="validation-stat"><div class="validation-stat-label">Baseline Run</div><div class="validation-stat-value" style="font-size:13px;"><code>${escapeHtml(bRun.job_id)}</code> (${escapeHtml(bRun.candidate_key)})</div></div>
+            <div class="validation-stat"><div class="validation-stat-label">Candidate Run</div><div class="validation-stat-value" style="font-size:13px;"><code>${escapeHtml(cRun.job_id)}</code> (${escapeHtml(cRun.candidate_key)})</div></div>
+            <div class="validation-stat"><div class="validation-stat-label">Candidate Outcome Counts</div><div class="validation-stat-value" style="font-size:13px;">+${escapeHtml(counts.improved ?? 0)} improved · ${escapeHtml(counts.worsened ?? 0)} worsened · ${escapeHtml(counts.unavailable ?? 0)} N/A</div></div>
+            <div class="validation-stat"><div class="validation-stat-label">TRTR Reference Close RMSE</div><div class="validation-stat-value" style="font-size:13px;">${escapeHtml(formatNum(cmp.trtr_close_rmse_reference, 5))}</div></div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Metric</th><th>${escapeHtml(bRun.job_id)}</th><th>${escapeHtml(cRun.job_id)}</th><th>Delta (B − A)</th><th>Outcome</th></tr></thead>
+                <tbody>
+                    ${rows.map(r => `
+                        <tr>
+                            <td>${escapeHtml(r.label)}</td>
+                            <td>${escapeHtml(formatNum(r.baseline, 5))}</td>
+                            <td>${escapeHtml(formatNum(r.candidate, 5))}</td>
+                            <td>${r.delta === null || r.delta === undefined ? "—" : `${r.delta > 0 ? "+" : ""}${Number(r.delta).toFixed(5)}`}</td>
+                            <td><span class="outcome-pill outcome-${escapeHtml(r.outcome)}">${escapeHtml(r.outcome)}</span></td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
 function renderAnalyticsPage() {
+    const completedJobs = appState.jobs.filter(j => j.status === "completed");
+    const evalSelect = document.getElementById("analytics-job-select");
+    const cmpA = document.getElementById("compare-job-a");
+    const cmpB = document.getElementById("compare-job-b");
+
+    const jobOptionHtml = completedJobs.map(j => {
+        const tag = j.config?.logical_loss_weights?.length ? "ACL+Base" : "Baseline";
+        return `<option value="${escapeHtml(j.id)}">${escapeHtml(j.id)} (${escapeHtml(j.config?.dataset_filename || j.dataset_id)} · ${tag})</option>`;
+    }).join("");
+
+    if (evalSelect) {
+        if (completedJobs.length === 0) {
+            evalSelect.innerHTML = `<option value="">No completed jobs yet</option>`;
+        } else {
+            const curVal = appState.selectedEvalJobId || completedJobs[0].id;
+            evalSelect.innerHTML = jobOptionHtml;
+            evalSelect.value = completedJobs.some(j => j.id === curVal) ? curVal : completedJobs[0].id;
+        }
+    }
+    if (cmpA && cmpB) {
+        if (completedJobs.length === 0) {
+            cmpA.innerHTML = `<option value="">No completed jobs</option>`;
+            cmpB.innerHTML = `<option value="">No completed jobs</option>`;
+        } else {
+            const prevA = cmpA.value;
+            const prevB = cmpB.value;
+            cmpA.innerHTML = jobOptionHtml;
+            cmpB.innerHTML = jobOptionHtml;
+            cmpA.value = completedJobs.some(j => j.id === prevA) ? prevA : completedJobs[completedJobs.length - 1].id;
+            cmpB.value = completedJobs.some(j => j.id === prevB) ? prevB : completedJobs[0].id;
+        }
+    }
+
     const demoBadge = document.getElementById("demo-analytics-badge");
     const demoBody = document.getElementById("demo-analytics-body");
-    const selectedCompleted =
-        appState.selectedJobDetail && appState.selectedJobDetail.status === "completed" && appState.selectedJobDetail.result
-            ? appState.selectedJobDetail
-            : null;
-    const completedJob = selectedCompleted || appState.jobs.find(j => j.status === "completed") || null;
+    const chartsWrap = document.getElementById("analytics-eval-charts-section");
+    const dlWrap = document.getElementById("analytics-eval-download-wrap");
+    const evalJobId = appState.selectedEvalJobId || (completedJobs[0] ? completedJobs[0].id : null);
+    const ev = appState.evaluationData;
 
     if (demoBody && demoBadge) {
-        if (!completedJob || !appState.selectedJobDetail || appState.selectedJobDetail.id !== completedJob.id || !appState.selectedJobDetail.result) {
+        if (!evalJobId) {
             demoBadge.className = "badge badge-gray";
-            demoBadge.textContent = completedJob ? `Job ${completedJob.id} (click Inspect)` : "No completed run";
-            demoBody.innerHTML = `<div class="empty-state">No completed demonstration run loaded. Start or inspect a generation job in Time-Series Generator to populate live outputs.</div>`;
+            demoBadge.textContent = "No completed run";
+            if (chartsWrap) chartsWrap.classList.add("hidden");
+            if (dlWrap) dlWrap.innerHTML = "";
+            demoBody.innerHTML = `<div class="empty-state">Complete a generation job in Time-Series Generator to run Stage C statistical fidelity, diversity, predictive utility, and visual diagnostics.</div>`;
+        } else if (appState.evaluationLoading) {
+            demoBadge.className = "badge badge-blue";
+            demoBadge.textContent = `${evalJobId} · Evaluating`;
+            demoBody.innerHTML = `<div class="empty-state">Loading Stage C evaluation report for <code>${escapeHtml(evalJobId)}</code>...</div>`;
+        } else if (appState.evaluationError) {
+            demoBadge.className = "badge badge-gray";
+            demoBadge.textContent = `${evalJobId} · Error`;
+            if (chartsWrap) chartsWrap.classList.add("hidden");
+            demoBody.innerHTML = `<div class="error-banner">Evaluation error: ${escapeHtml(appState.evaluationError)}</div>`;
+        } else if (!ev) {
+            demoBadge.className = "badge badge-gray";
+            demoBadge.textContent = `${evalJobId} · Ready`;
+            if (chartsWrap) chartsWrap.classList.add("hidden");
+            demoBody.innerHTML = `<div class="empty-state">Click <strong>Load Evaluation</strong> above to compute or inspect Stage C metrics for <code>${escapeHtml(evalJobId)}</code>.</div>`;
         } else {
-            const detail = appState.selectedJobDetail;
-            const res = detail.result;
-            const rep = detail.report || res.summary || {};
-            const feats = rep.features || null;
-            const breakdown = rep.constraint_breakdown || null;
-            const builtinInfo = breakdown && breakdown.builtin_ohlcv ? breakdown.builtin_ohlcv : null;
-            const userHardInfo = breakdown && breakdown.user_hard_rules ? breakdown.user_hard_rules : null;
-            const userSoftInfo = breakdown && breakdown.user_soft_rules ? breakdown.user_soft_rules : null;
-            const unsupportedRules = breakdown && Array.isArray(breakdown.unsupported_rules) ? breakdown.unsupported_rules : [];
-            const hasBreakdown = Boolean(breakdown);
             demoBadge.className = "badge badge-green";
-            demoBadge.textContent = `${detail.id} · Completed`;
+            demoBadge.textContent = `${evalJobId} · Stage C Verified`;
+            if (dlWrap) {
+                dlWrap.innerHTML = `<a class="btn btn-ghost btn-sm" href="${escapeHtml(API_BASE)}/api/jobs/${encodeURIComponent(evalJobId)}/artifacts/evaluation" download>Download evaluation_report.json</a>`;
+            }
+            if (chartsWrap) chartsWrap.classList.remove("hidden");
+
+            const primaryKey = ev.candidates?.acl_repaired ? "acl_repaired" : "baseline_repaired";
+            const pSum = ev.candidate_summaries?.[primaryKey] || {};
+            const trtrRmse = ev.predictive_utility?.trtr_real_training?.features?.close_log_return?.rmse;
+            const zeroRmse = ev.predictive_utility?.zero_return_reference?.features?.close_log_return?.rmse;
+            const collapse = ev.diversity_and_mode_collapse?.collapse_diagnosis?.[primaryKey];
+            const unavail = Array.isArray(ev.unavailable_metrics) ? ev.unavailable_metrics : [];
+            const detail = appState.jobs.find(j => j.id === evalJobId);
+            const selectedRes = appState.selectedJobDetail && appState.selectedJobDetail.id === evalJobId ? appState.selectedJobDetail : null;
+            const feats = selectedRes?.report?.features || selectedRes?.result?.summary?.features || null;
 
             demoBody.innerHTML = `
                 <div class="job-summary-grid">
                     <div class="validation-stat">
-                        <div class="validation-stat-label">Dataset / Sequences</div>
-                        <div class="validation-stat-value">${escapeHtml(detail.config?.dataset_filename || detail.dataset_id)} (${escapeHtml(res.generated_sequences)} × ${escapeHtml(res.sequence_length)})</div>
+                        <div class="validation-stat-label">Primary Output / Dataset SHA</div>
+                        <div class="validation-stat-value" style="font-size:13px;">${escapeHtml(getSeriesLabel(primaryKey))}<br/><span style="font-weight:400;font-size:12px;">${escapeHtml(ev.reproducibility?.dataset_filename)} (<code>${escapeHtml((ev.reproducibility?.dataset_sha256 || "").slice(0, 12))}</code>)</span></div>
                     </div>
                     <div class="validation-stat">
-                        <div class="validation-stat-label">${hasBreakdown ? "Built-in OHLCV Violations (Base → Repaired)" : "Built-in OHLCV Violations (Legacy Job)"}</div>
-                        <div class="validation-stat-value">${hasBreakdown ? `${escapeHtml(builtinInfo?.before_repair_violations ?? 0)} → ${escapeHtml(builtinInfo?.after_repair_violations ?? 0)}` : `${escapeHtml(res.baseline_violations)} → ${escapeHtml(res.repaired_violations)}`}</div>
+                        <div class="validation-stat-label">Marginal Fidelity (Return W1 / KS)</div>
+                        <div class="validation-stat-value" style="font-size:15px;">${escapeHtml(formatNum(pSum.return_mean_w1, 5))} / ${escapeHtml(formatNum(pSum.return_mean_ks, 4))}<br/><span style="font-weight:400;font-size:12px;">Close Return W1: ${escapeHtml(formatNum(pSum.close_return_w1, 5))}</span></div>
                     </div>
                     <div class="validation-stat">
-                        <div class="validation-stat-label">Values Modified by Repair</div>
-                        <div class="validation-stat-value">${escapeHtml(res.changed_values)} (${escapeHtml(res.changed_rows)} rows)</div>
+                        <div class="validation-stat-label">Diversity &amp; Mode Collapse</div>
+                        <div class="validation-stat-value" style="font-size:15px;">Rank ${escapeHtml(formatNum(pSum.effective_covariance_rank, 2))} · Risk: ${escapeHtml(pSum.mode_collapse_risk || "Unavailable")}<br/><span style="font-weight:400;font-size:12px;">Unique: ${escapeHtml(pSum.exact_unique_sequences ?? "Unavailable")}/${escapeHtml(pSum.sequence_count ?? "Unavailable")} · Near-dup @0.01: ${escapeHtml(formatPercent(pSum.near_duplicate_rate_001))}</span></div>
                     </div>
                     <div class="validation-stat">
-                        <div class="validation-stat-label">Return W1 / TSTR / Effective Rank</div>
-                        <div class="validation-stat-value">Not available</div>
+                        <div class="validation-stat-label">Predictive Utility (Ridge Close RMSE)</div>
+                        <div class="validation-stat-value" style="font-size:15px;">TSTR ${escapeHtml(formatNum(pSum.tstr_close_rmse, 5))} vs TRTR ${escapeHtml(formatNum(trtrRmse, 5))}<br/><span style="font-weight:400;font-size:12px;">Zero-return ref: ${escapeHtml(formatNum(zeroRmse, 5))}</span></div>
                     </div>
                 </div>
-                ${hasBreakdown ? `
-                    <div class="job-summary-grid">
-                        <div class="validation-stat">
-                            <div class="validation-stat-label">User Hard Rules (Checked Only · Base → Repaired)</div>
-                            <div class="validation-stat-value">${escapeHtml(userHardInfo?.before_repair_violations ?? 0)} → ${escapeHtml(userHardInfo?.after_repair_violations ?? 0)}</div>
-                        </div>
-                        <div class="validation-stat">
-                            <div class="validation-stat-label">User Soft Rules (Base → Repaired)</div>
-                            <div class="validation-stat-value">${escapeHtml(userSoftInfo?.before_repair_violations ?? 0)} → ${escapeHtml(userSoftInfo?.after_repair_violations ?? 0)}</div>
-                        </div>
-                        <div class="validation-stat">
-                            <div class="validation-stat-label">Unsupported Rules</div>
-                            <div class="validation-stat-value">${escapeHtml(unsupportedRules.length)}</div>
-                        </div>
-                        <div class="validation-stat">
-                            <div class="validation-stat-label">Combined Checked Hard (Built-in + User Hard)</div>
-                            <div class="validation-stat-value">${escapeHtml(res.baseline_violations)} → ${escapeHtml(res.repaired_violations)}</div>
-                        </div>
+                <div class="job-summary-grid">
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">Temporal Fidelity (ACF1 / Vol W1)</div>
+                        <div class="validation-stat-value" style="font-size:14px;">ACF(1) ${escapeHtml(formatNum(pSum.sequence_acf1_mean, 4))} · Vol W1 ${escapeHtml(formatNum(pSum.volatility_w1, 5))}</div>
+                    </div>
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">Cross-Feature Correlation MAE</div>
+                        <div class="validation-stat-value" style="font-size:14px;">Returns ${escapeHtml(formatNum(pSum.return_corr_mae, 4))} · Levels ${escapeHtml(formatNum(pSum.level_corr_mae, 4))}</div>
+                    </div>
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">Constraint Violations (Primary)</div>
+                        <div class="validation-stat-value" style="font-size:14px;">OHLCV: ${escapeHtml(pSum.builtin_violations ?? "—")} · Hard: ${escapeHtml(pSum.user_hard_violations ?? 0)} · Soft: ${escapeHtml(pSum.user_soft_violations ?? 0)}</div>
+                    </div>
+                    <div class="validation-stat">
+                        <div class="validation-stat-label">Reproducibility Seed &amp; Epochs</div>
+                        <div class="validation-stat-value" style="font-size:14px;">seed=${escapeHtml(ev.reproducibility?.seed)} · epochs=${escapeHtml(ev.reproducibility?.generation_config?.epochs ?? detail?.config?.epochs ?? "—")} · seq=${escapeHtml(ev.reproducibility?.generation_config?.sequence_length ?? "—")}</div>
+                    </div>
+                </div>
+                ${collapse && Array.isArray(collapse.reasons) && collapse.reasons.length > 0 ? `
+                    <div class="${collapse.risk === "high" ? "compat-warning-box" : "compat-ok-box"}" style="margin-bottom:12px;">
+                        <strong>Diversity Assessment (${escapeHtml(collapse.risk)} risk):</strong> ${collapse.reasons.map(r => escapeHtml(r)).join(" ")}
                     </div>
                 ` : ""}
-                ${feats ? `
-                    <div class="table-wrap">
-                        <table class="data-table">
-                            <thead><tr><th>Feature</th><th>Baseline Mean</th><th>Repaired Mean</th><th>Mean Abs Change</th><th>Values Changed</th></tr></thead>
-                            <tbody>
-                                ${Object.entries(feats).map(([fname, fstat]) => `
-                                    <tr>
-                                        <td><strong>${escapeHtml(fname)}</strong></td>
-                                        <td>${Number(fstat.baseline?.mean).toFixed(4)}</td>
-                                        <td>${Number(fstat.repaired?.mean).toFixed(4)}</td>
-                                        <td>${Number(fstat.mean_absolute_change).toFixed(6)}</td>
-                                        <td>${escapeHtml(fstat.values_changed)} / ${escapeHtml(fstat.values_total)}</td>
-                                    </tr>
-                                `).join("")}
-                            </tbody>
-                        </table>
+                ${unavail.length > 0 ? `
+                    <div class="compat-warning-box" style="margin-bottom:12px;">
+                        <strong>Unavailable Metrics (${escapeHtml(unavail.length)}):</strong> ${unavail.map(u => `${escapeHtml(u.metric)}: ${escapeHtml(u.reason)}`).join(" · ")}
                     </div>
                 ` : ""}
             `;
@@ -2246,8 +2796,13 @@ function renderAnalyticsPage() {
                     options: { responsive: true, maintainAspectRatio: false }
                 });
             }
+            renderEvaluationChartsOnly();
+            renderCorrelationHeatmaps(ev);
+            renderWithinRunComparison(ev);
         }
     }
+
+    renderCrossJobCompare();
 
     const grid = document.getElementById("analytics-kpi-grid");
     const p47 = appState.researchPhases.find(p => p.phase === "Phase 4.7");
@@ -2332,26 +2887,92 @@ function renderAnalyticsPage() {
     }
 }
 
+async function openExperimentEvaluation(jobId) {
+    if (!jobId) return;
+    navigateTo("analytics");
+    await loadJobEvaluation(jobId);
+}
+
+function reproduceExperiment(expId) {
+    const exp = appState.experiments.find(e => e.id === expId);
+    if (!exp) return;
+    const job = exp.job_id ? appState.jobs.find(j => j.id === exp.job_id) : null;
+    const sm = exp.summary_metrics || {};
+    const cfg = (job && job.config) || sm.generation_config || {};
+
+    const dsId = exp.dataset_id || sm.dataset_id || cfg.dataset_id;
+    const dsSelect = document.getElementById("gen-dataset");
+    if (dsSelect && dsId && appState.datasets.some(d => d.id === dsId)) {
+        dsSelect.value = dsId;
+    }
+
+    const setInputVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && val !== undefined && val !== null) el.value = String(val);
+    };
+    setInputVal("seq-length", cfg.sequence_length ?? sm.sequence_length ?? 8);
+    setInputVal("gen-epochs", cfg.epochs ?? sm.epochs ?? 1);
+    setInputVal("gen-hidden-dim", cfg.hidden_dim ?? sm.hidden_dim ?? 8);
+    setInputVal("gen-batch-size", cfg.batch_size ?? 128);
+    setInputVal("gen-seed", cfg.seed ?? sm.seed ?? 42);
+
+    const weightsEl = document.getElementById("gen-logic-weights");
+    if (weightsEl) {
+        const rawW = Array.isArray(cfg.logical_loss_weights) ? cfg.logical_loss_weights.map(String).join(",") : "";
+        if (rawW && !Array.from(weightsEl.options).some(opt => opt.value === rawW)) {
+            const opt = document.createElement("option");
+            opt.value = rawW;
+            opt.textContent = `Reproduced weights [${rawW}]`;
+            weightsEl.appendChild(opt);
+        }
+        weightsEl.value = rawW;
+    }
+
+    const strictEl = document.getElementById("gen-strict-enforcement");
+    if (strictEl) strictEl.checked = Boolean(cfg.strict_rule_enforcement);
+
+    navigateTo("generator");
+    showToast(`Loaded configuration from ${exp.name} into Generator`, "success");
+}
+
 function renderExperimentsPages(filterText = "") {
     const demoGrid = document.getElementById("experiment-grid");
     const demoBadge = document.getElementById("demo-exp-badge");
     const demos = filterText
-        ? appState.experiments.filter(e => `${e.name} ${e.model_name}`.toLowerCase().includes(filterText))
+        ? appState.experiments.filter(e => `${e.name} ${e.model_name} ${e.dataset_id || ""}`.toLowerCase().includes(filterText))
         : appState.experiments;
     if (demoBadge) demoBadge.textContent = `${demos.length} runs`;
     if (demoGrid) {
         if (demos.length === 0) {
             demoGrid.innerHTML = `<div class="empty-state">No demonstration runs recorded in SQLite yet.</div>`;
         } else {
-            demoGrid.innerHTML = demos.map(exp => `
-                <div class="experiment-card">
-                    <div class="experiment-title">${escapeHtml(exp.name)}</div>
-                    <div class="experiment-meta">Model: ${escapeHtml(exp.model_name)} · Status: <strong>${escapeHtml(exp.status)}</strong></div>
-                    <div class="experiment-meta">Created: ${escapeHtml(new Date(exp.created_at).toLocaleString())}</div>
-                    <pre class="research-json">${escapeHtml(JSON.stringify(exp.summary_metrics || {}, null, 2))}</pre>
-                    ${exp.job_id ? `<button class="btn btn-ghost btn-sm mt-16" onclick="inspectGenerationJob('${escapeHtml(exp.job_id)}'); navigateTo('generator');">Inspect Job Outputs</button>` : ""}
-                </div>
-            `).join("");
+            demoGrid.innerHTML = demos.map(exp => {
+                const sm = exp.summary_metrics || {};
+                const genCfg = sm.generation_config || {};
+                const evalBase = sm.evaluation_summary?.baseline_repaired || {};
+                const evalAcl = sm.evaluation_summary?.acl_repaired || null;
+                const versions = sm.software_versions || {};
+                const shaShort = sm.dataset_sha256 ? String(sm.dataset_sha256).slice(0, 12) : "—";
+                return `
+                    <div class="experiment-card">
+                        <div class="experiment-title">${escapeHtml(exp.name)}</div>
+                        <div class="experiment-meta">Model: ${escapeHtml(exp.model_name)} · Status: <strong>${escapeHtml(exp.status)}</strong></div>
+                        <div class="experiment-meta">Created: ${escapeHtml(new Date(exp.created_at).toLocaleString())}</div>
+                        <div class="repro-kv-grid">
+                            <div class="repro-kv-item"><strong>Dataset &amp; SHA-256</strong><br/>${escapeHtml(sm.dataset_filename || exp.dataset_id || "—")} · <code>${escapeHtml(shaShort)}</code></div>
+                            <div class="repro-kv-item"><strong>Model Config</strong><br/>seed=${escapeHtml(sm.seed ?? genCfg.seed ?? 42)} · ep=${escapeHtml(sm.epochs ?? genCfg.epochs ?? "—")} · seq=${escapeHtml(sm.sequence_length ?? genCfg.sequence_length ?? "—")} · hid=${escapeHtml(sm.hidden_dim ?? genCfg.hidden_dim ?? "—")}</div>
+                            <div class="repro-kv-item"><strong>Software Stack</strong><br/>${versions.python ? `py ${escapeHtml(versions.python)} · torch ${escapeHtml(versions.torch)} · np ${escapeHtml(versions.numpy)}` : "Recorded in config JSON"}</div>
+                            <div class="repro-kv-item"><strong>Eval Highlights</strong><br/>${evalAcl ? `ACL W1 ${escapeHtml(formatNum(evalAcl.return_mean_w1, 4))} · Rank ${escapeHtml(formatNum(evalAcl.effective_covariance_rank, 2))}` : (evalBase.return_mean_w1 !== undefined ? `Base W1 ${escapeHtml(formatNum(evalBase.return_mean_w1, 4))} · Rank ${escapeHtml(formatNum(evalBase.effective_covariance_rank, 2))}` : `Violations: ${escapeHtml(sm.baseline_violations ?? "—")} → ${escapeHtml(sm.repaired_violations ?? "—")}`)}</div>
+                        </div>
+                        <div class="experiment-meta" style="font-size:12px;word-break:break-all;">Artifacts: <code>${escapeHtml(exp.artifact_dir)}</code></div>
+                        <div class="rule-actions mt-16">
+                            ${exp.job_id ? `<button class="btn btn-primary btn-sm" onclick="openExperimentEvaluation('${escapeHtml(exp.job_id)}')">Analytics</button>` : ""}
+                            ${exp.job_id ? `<button class="btn btn-ghost btn-sm" onclick="inspectGenerationJob('${escapeHtml(exp.job_id)}'); navigateTo('generator');">Inspect</button>` : ""}
+                            <button class="btn btn-ghost btn-sm" onclick="reproduceExperiment('${escapeHtml(exp.id)}')">Reproduce Config</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
         }
     }
 

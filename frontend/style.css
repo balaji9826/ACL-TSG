@@ -1862,3 +1862,137 @@ select{
 .card{
   min-width:0;
 }
+
+/* Stage C Evaluation, Correlation Heatmaps, Comparison & Reproducibility UI */
+.eval-toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:14px 20px;
+  border-bottom:1px solid var(--border);
+  background:var(--surface-2);
+}
+
+.eval-toolbar-group{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+
+.corr-heatmaps-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));
+  gap:16px;
+}
+
+.corr-matrix-card{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:12px;
+  min-width:0;
+}
+
+.corr-matrix-title{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:8px;
+}
+
+.corr-matrix-table{
+  width:100%;
+  border-collapse:collapse;
+  table-layout:fixed;
+  font-size:11px;
+}
+
+.corr-matrix-table th,
+.corr-matrix-table td{
+  text-align:center;
+  padding:5px 2px;
+  border:1px solid var(--border);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.corr-matrix-table th{
+  font-weight:600;
+  color:var(--text-light);
+  background:var(--surface);
+}
+
+.outcome-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:2px 8px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:600;
+}
+
+.outcome-improved{
+  background:rgba(16,185,129,0.16);
+  color:#059669;
+}
+
+.outcome-worsened{
+  background:rgba(239,68,68,0.16);
+  color:#dc2626;
+}
+
+.outcome-unchanged,
+.outcome-unavailable{
+  background:var(--surface-2);
+  color:var(--text-light);
+}
+
+[data-theme="dark"] .outcome-improved{
+  color:#34d399;
+}
+
+[data-theme="dark"] .outcome-worsened{
+  color:#f87171;
+}
+
+.compat-warning-box{
+  background:rgba(245,158,11,0.12);
+  border:1px solid rgba(245,158,11,0.45);
+  border-radius:12px;
+  padding:12px 14px;
+  font-size:13px;
+  line-height:1.5;
+  margin-bottom:14px;
+}
+
+.compat-ok-box{
+  background:rgba(16,185,129,0.10);
+  border:1px solid rgba(16,185,129,0.35);
+  border-radius:12px;
+  padding:10px 14px;
+  font-size:13px;
+  margin-bottom:14px;
+}
+
+.repro-kv-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));
+  gap:8px;
+  margin:10px 0;
+  font-size:12px;
+}
+
+.repro-kv-item{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:8px 10px;
+  word-break:break-word;
+}

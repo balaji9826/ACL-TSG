@@ -5,6 +5,7 @@ from __future__ import annotations
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import redirect_stdout
 from dataclasses import asdict
+import hashlib
 import io
 import json
 import logging
@@ -39,7 +40,37 @@ from backend.app.csv_processor import (  # noqa: E402
     validate_generation_readiness,
 )
 from backend.app.db import ACLTSGDatabase, DatabaseConflictError  # noqa: E402
+from backend.app.evaluator import (  # noqa: E402
+    EvaluationConfig,
+    evaluate_generation_outputs,
+    sanitize_json,
+    software_versions_snapshot,
+)
 from backend.app.schemas import GenerationJobRequest  # noqa: E402
+
+
+def _rules_signature(rules: Sequence[Rule]) -> str:
+    """Stable short fingerprint for configured soft/hard rules."""
+    if not rules:
+        return "none"
+    canonical = sorted(
+        (
+            {
+                "id": r.id,
+                "feature": r.feature,
+                "operator": r.operator,
+                "threshold": list(r.threshold) if isinstance(r.threshold, tuple) else r.threshold,
+                "kind": r.kind.value,
+                "tolerance": float(r.tolerance),
+                "weight": float(r.weight),
+                "enabled": bool(r.enabled),
+            }
+            for r in rules
+        ),
+        key=lambda item: str(item["id"]),
+    )
+    payload = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()[:12]
 
 
 DEFAULT_EXPERIMENTS_DIR = REPO_ROOT / "storage" / "experiments"
@@ -738,6 +769,58 @@ class JobExecutionManager:
                     encoding="utf-8",
                 )
 
+            _check_cancelled("pre-evaluation")
+            self.db.update_generation_job(
+                job_id,
+                progress_message="Running Stage C automated evaluation",
+                log_append="[runner] Running Stage C statistical, temporal, diversity, utility & projection evaluation...",
+            )
+
+            all_evaluated_rules = tuple(base_config.rules) + tuple(custom_hard_rules)
+            eval_seq_len = int(report.get("sequence_length") or base_config.sequence_length)
+            gen_config_snapshot = {
+                "sequence_length": eval_seq_len,
+                "train_ratio": float(base_config.train_ratio),
+                "validation_ratio": float(base_config.validation_ratio),
+                "epochs": int(base_config.epochs),
+                "hidden_dim": int(base_config.hidden_dim),
+                "num_layers": int(base_config.num_layers),
+                "batch_size": int(base_config.batch_size),
+                "seed": int(base_config.seed),
+                "price_floor": float(base_config.price_floor),
+                "recovery_input_skip": False,
+                "logical_loss_weights": [float(w) for w in base_config.logical_loss_weights],
+                "selected_logical_loss_weight": report.get("logical_training", {}).get("selected_weight", 0.0),
+                "rules_signature": _rules_signature(all_evaluated_rules),
+                "soft_rule_count": len(base_config.rules),
+                "custom_hard_rule_count": len(custom_hard_rules),
+            }
+            eval_config = EvaluationConfig(
+                sequence_length=eval_seq_len,
+                train_ratio=float(base_config.train_ratio),
+                validation_ratio=float(base_config.validation_ratio),
+                seed=int(base_config.seed),
+                price_floor=float(base_config.price_floor),
+            )
+            evaluation_report = evaluate_generation_outputs(
+                dataset_csv=effective_csv_path,
+                output_dir=pipeline_output_dir,
+                dataset_id=str(dataset["id"]),
+                dataset_filename=str(dataset["filename"]),
+                dataset_sha256=str(dataset.get("sha256") or ""),
+                generation_config=gen_config_snapshot,
+                rules=all_evaluated_rules,
+                eval_config=eval_config,
+            )
+            eval_json_path = pipeline_output_dir / "evaluation_report.json"
+            eval_json_path.write_text(
+                json.dumps(sanitize_json(evaluation_report), indent=2, sort_keys=False, allow_nan=False),
+                encoding="utf-8",
+            )
+
+            eval_cand_summaries = evaluation_report.get("candidate_summaries", {})
+            bva_comp = evaluation_report.get("baseline_vs_acl_comparison", {}).get("repaired_comparison", {})
+
             with self._submit_lock:
                 _check_cancelled("final result commit")
                 self.db.record_generation_result(
@@ -793,6 +876,18 @@ class JobExecutionManager:
                         "epochs": base_config.epochs,
                         "hidden_dim": base_config.hidden_dim,
                         "recovery_input_skip": False,
+                        "seed": int(base_config.seed),
+                        "dataset_id": str(dataset["id"]),
+                        "dataset_filename": str(dataset["filename"]),
+                        "dataset_sha256": str(dataset.get("sha256") or ""),
+                        "generation_config": gen_config_snapshot,
+                        "evaluation_config": evaluation_report.get("reproducibility", {}).get("evaluation_config", {}),
+                        "software_versions": software_versions_snapshot(),
+                        "evaluation_summary": {
+                            "baseline_repaired": eval_cand_summaries.get("baseline_repaired"),
+                            "acl_repaired": eval_cand_summaries.get("acl_repaired"),
+                            "baseline_vs_acl_counts": bva_comp.get("summary_counts"),
+                        },
                     },
                     artifact_dir=pipeline_output_dir,
                     job_id=job_id,

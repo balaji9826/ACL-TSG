@@ -640,23 +640,162 @@
       <section class="page hidden" id="page-analytics">
         <div class="page-header">
           <div>
-            <h1 class="page-title">Analytics &amp; Research Findings</h1>
-            <p class="page-subtitle">Live demonstration run outputs separated from read-only Phase 2–4.7 research artifacts</p>
+            <h1 class="page-title">Analytics &amp; Research Evaluation</h1>
+            <p class="page-subtitle">Stage C automated fidelity, diversity, utility &amp; Baseline-vs-ACL comparison separated from read-only Phase 2–4.7 artifacts</p>
           </div>
         </div>
 
-        <div class="card mb-20">
+        <div class="card mb-20" id="analytics-eval-card">
           <div class="card-header">
-            <h3 class="card-title">Latest Live Demonstration Run (SQLite)</h3>
+            <h3 class="card-title">Live Job Evaluation &amp; Visual Diagnostics (Stage C)</h3>
             <span class="badge badge-gray" id="demo-analytics-badge">No completed run</span>
           </div>
-          <div id="demo-analytics-body" style="padding:18px 20px;">
-            <div class="empty-state">Run a generation job to view constraint validation, repair impact, runtime, and generated feature statistics.</div>
+          <div class="eval-toolbar">
+            <div class="eval-toolbar-group">
+              <label class="form-label" for="analytics-job-select" style="margin:0;font-size:12px;">Evaluated Run:</label>
+              <select class="form-select" id="analytics-job-select" style="min-width:210px;padding:7px 10px;font-size:12px;" onchange="onAnalyticsJobSelectChange(this.value)">
+                <option value="">No completed jobs yet</option>
+              </select>
+              <button class="btn btn-primary btn-sm" id="analytics-load-eval-btn" onclick="loadSelectedAnalyticsEvaluation()">Load Evaluation</button>
+            </div>
+            <div class="eval-toolbar-group" id="analytics-eval-download-wrap"></div>
           </div>
+
+          <div id="demo-analytics-body" style="padding:18px 20px;">
+            <div class="empty-state">Complete or select a generation job to view statistical fidelity, diversity, predictive utility, and Baseline-vs-ACL metrics.</div>
+          </div>
+
+          <div id="analytics-eval-charts-section" class="hidden" style="padding:0 20px 20px;">
+            <div class="charts-grid" style="margin-top:8px;">
+              <div class="chart-card">
+                <div class="chart-header">
+                  <div>
+                    <h3 class="chart-title">Real vs Synthetic Distributions</h3>
+                    <p class="chart-sub">Aligned relative frequency bins on return transitions &amp; levels</p>
+                  </div>
+                  <select class="form-select" id="eval-dist-feature" style="padding:5px 8px;font-size:12px;width:auto;" onchange="renderEvaluationChartsOnly()">
+                    <option value="close_log_return">close_log_return</option>
+                    <option value="open_log_return">open_log_return</option>
+                    <option value="high_log_return">high_log_return</option>
+                    <option value="low_log_return">low_log_return</option>
+                    <option value="volume_log_change">volume_log_change</option>
+                    <option value="close">close (level)</option>
+                    <option value="volume">volume (level)</option>
+                  </select>
+                </div>
+                <div class="chart-canvas-wrap">
+                  <canvas id="evalDistChart"></canvas>
+                </div>
+              </div>
+
+              <div class="chart-card">
+                <div class="chart-header">
+                  <div>
+                    <h3 class="chart-title">Temporal Autocorrelation Lag Curve</h3>
+                    <p class="chart-sub">Close lag-1..lag-K autocorrelation comparison</p>
+                  </div>
+                  <select class="form-select" id="eval-acf-space" style="padding:5px 8px;font-size:12px;width:auto;" onchange="renderEvaluationChartsOnly()">
+                    <option value="return">close_log_return</option>
+                    <option value="level">close (level)</option>
+                  </select>
+                </div>
+                <div class="chart-canvas-wrap">
+                  <canvas id="evalAcfChart"></canvas>
+                </div>
+              </div>
+
+              <div class="chart-card">
+                <div class="chart-header">
+                  <h3 class="chart-title">2D PCA Projection (Return Transitions)</h3>
+                  <p class="chart-sub" id="eval-pca-sub">Standardized by training split only (bounded sample)</p>
+                </div>
+                <div class="chart-canvas-wrap">
+                  <canvas id="evalPcaChart"></canvas>
+                </div>
+              </div>
+
+              <div class="chart-card">
+                <div class="chart-header">
+                  <h3 class="chart-title">2D t-SNE Projection (Return Transitions)</h3>
+                  <p class="chart-sub" id="eval-tsne-sub">Joint embedding in standardized return-transition space</p>
+                </div>
+                <div class="chart-canvas-wrap">
+                  <canvas id="evalTsneChart"></canvas>
+                </div>
+              </div>
+
+              <div class="chart-card">
+                <div class="chart-header">
+                  <div>
+                    <h3 class="chart-title">OHLCV Close Sequence Comparison</h3>
+                    <p class="chart-sub">Sample window trajectory (Real Test vs Synthetic)</p>
+                  </div>
+                  <select class="form-select" id="eval-seq-index" style="padding:5px 8px;font-size:12px;width:auto;" onchange="renderEvaluationChartsOnly()">
+                    <option value="0">Sample #1</option>
+                    <option value="1">Sample #2</option>
+                    <option value="2">Sample #3</option>
+                  </select>
+                </div>
+                <div class="chart-canvas-wrap">
+                  <canvas id="evalSeqChart"></canvas>
+                </div>
+              </div>
+
+              <div class="chart-card">
+                <div class="chart-header">
+                  <h3 class="chart-title">Diversity &amp; Mode-Collapse Diagnostics</h3>
+                  <p class="chart-sub">Effective covariance rank &amp; mean pairwise RMS distance</p>
+                </div>
+                <div class="chart-canvas-wrap">
+                  <canvas id="evalDiversityChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="card mt-20" style="border-radius:14px;">
+              <div class="card-header">
+                <h3 class="card-title">Cross-Feature Correlation Heatmaps (Return Transitions)</h3>
+                <span class="badge badge-gray" id="eval-corr-mae-badge">Real Test reference</span>
+              </div>
+              <div id="eval-corr-grid" class="corr-heatmaps-grid" style="padding:16px 20px;"></div>
+            </div>
+
+            <div class="card mt-20" id="analytics-bva-card" style="border-radius:14px;">
+              <div class="card-header">
+                <h3 class="chart-title" style="font-size:15px;">Within-Run Baseline vs ACL-TSG Comparison</h3>
+                <span class="badge badge-gray" id="analytics-bva-badge">Checking run artifacts</span>
+              </div>
+              <div id="analytics-bva-body" style="padding:16px 20px;"></div>
+            </div>
+          </div>
+
           <div style="padding:0 20px 20px;">
-            <div class="chart-canvas-wrap">
+            <div class="card-header" style="padding:10px 0 8px 0;">
+              <h4 class="card-title" style="font-size:14px;">Repair Feature Shift (Baseline → OHLCV Repaired)</h4>
+            </div>
+            <div class="chart-canvas-wrap" style="height:220px;max-height:220px;">
               <canvas id="demoFeatureChart"></canvas>
             </div>
+          </div>
+        </div>
+
+        <div class="card mb-20" id="analytics-compare-card">
+          <div class="card-header">
+            <h3 class="card-title">Side-by-Side Cross-Job Comparison (Baseline vs ACL-TSG)</h3>
+            <span class="badge badge-gray" id="compare-compat-badge">Select 2 completed jobs</span>
+          </div>
+          <div class="eval-toolbar">
+            <div class="eval-toolbar-group">
+              <label class="form-label" for="compare-job-a" style="margin:0;font-size:12px;">Baseline Run:</label>
+              <select class="form-select" id="compare-job-a" style="min-width:190px;padding:7px 10px;font-size:12px;"></select>
+              <label class="form-label" for="compare-job-b" style="margin:0;font-size:12px;">Candidate Run:</label>
+              <select class="form-select" id="compare-job-b" style="min-width:190px;padding:7px 10px;font-size:12px;"></select>
+              <button class="btn btn-primary btn-sm" id="compare-runs-btn" onclick="compareSelectedRuns()">Compare Runs</button>
+            </div>
+            <div class="eval-toolbar-group" id="compare-export-wrap"></div>
+          </div>
+          <div id="analytics-compare-body" style="padding:18px 20px;">
+            <div class="empty-state">Select a baseline run and a candidate run above, then click Compare Runs to inspect metric deltas and compatibility checks.</div>
           </div>
         </div>
 
