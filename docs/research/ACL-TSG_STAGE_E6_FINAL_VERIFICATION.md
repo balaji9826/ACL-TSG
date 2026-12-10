@@ -1,7 +1,7 @@
 # ACL-TSG Stage E6 — Final Verification Report
 
 **Date:** 2026-12-09
-**Scope:** End-to-end verification of Stage E integration ([main.py](file:///C:/Users/balaj/ACL-TSG/backend/app/main.py), [index.html](file:///C:/Users/balaj/ACL-TSG/frontend/index.html), [script.js](file:///C:/Users/balaj/ACL-TSG/frontend/script.js), [run_stage_e_validation.py](file:///C:/Users/balaj/ACL-TSG/timegan/scripts/run_stage_e_validation.py), [test_stage_e_integration.py](file:///C:/Users/balaj/ACL-TSG/backend/tests/test_stage_e_integration.py), and [stage_e_summary.json](file:///C:/Users/balaj/ACL-TSG/timegan/results/stage_e_validation/stage_e_summary.json)), preserving Stage A–D workflows and original SQLite persistence.
+**Scope:** End-to-end verification of Stage E integration ([main.py](../../backend/app/main.py), [index.html](../../frontend/index.html), [script.js](../../frontend/script.js), [run_stage_e_validation.py](../../timegan/scripts/run_stage_e_validation.py), [test_stage_e_integration.py](../../backend/tests/test_stage_e_integration.py), and [stage_e_summary.json](../../timegan/results/stage_e_validation/stage_e_summary.json)), preserving Stage A–D workflows and original SQLite persistence.
 
 ---
 

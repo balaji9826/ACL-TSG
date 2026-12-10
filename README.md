@@ -34,7 +34,11 @@
 ACL-TSG/
 ├── LICENSE                                      # MIT license
 ├── README.md                                    # Project overview & setup guide (this file)
-├── docs/figures/                                # Stage E experimental figures (fig1..fig4)
+├── docs/
+│   ├── final/                                   # Final reports, paper, tech docs, slides & demo guide
+│   ├── research/                                # Stage E multi-seed evidence, metrics & limitations
+│   ├── archive/                                 # Historical stage audits, cleanup & dev reports
+│   └── figures/                                 # Stage E experimental figures (fig1..fig4)
 ├── backend/
 │   ├── app/
 │   │   ├── main.py                              # FastAPI app (31 REST & static endpoints)
@@ -177,6 +181,25 @@ Under identical `stock_data.csv` (`3,685` rows), `seeds = [17, 42, 73, 101, 202]
 - Small sample size (`N = 5` paired seeds) permits exploratory testing only (`exact Wilcoxon min p = 0.0625`).
 - Raw share-unit volume violations inside `_validation_candidate_score` can dominate normalized moment discrepancy (`threshold_vol_5m`).
 - CPU-only `5`-epoch budget leaves upstream TimeGAN covariance rank (`~4.0` vs `19.9`) unresolved without dedicated spectral/covariance regularizers.
+
+---
+
+## Documentation
+
+### Final Project Deliverables (`docs/final/`)
+- [Final Technical Documentation](docs/final/ACL-TSG_FINAL_TECHNICAL_DOCUMENTATION.md) — Architecture, equations, algorithms, API/DB design & test methodology
+- [Research Paper (IEEE Format)](docs/final/ACL-TSG_RESEARCH_PAPER.md) — Formal manuscript with Stage E2–E5 data, statistical analysis & citations
+- [Final Project Report](docs/final/ACL-TSG_FINAL_PROJECT_REPORT.md) — Complete academic engineering report
+- [Final Presentation Deck (PPTX)](docs/final/ACL-TSG_FINAL_PRESENTATION.pptx) · [PDF](docs/final/ACL-TSG_FINAL_PRESENTATION.pdf) · [Outline (MD)](docs/final/ACL-TSG_FINAL_PRESENTATION.md) · [Speaker Notes](docs/final/ACL-TSG_PRESENTATION_SPEAKER_NOTES.md)
+- [Final Live Demo Guide](docs/final/ACL-TSG_FINAL_DEMO_GUIDE.md) — 12-step reproducible local demonstration sequence
+
+### Research Evidence (`docs/research/`)
+- [Stage E Complete Validation Summary](docs/research/ACL-TSG_STAGE_E_COMPLETE_SUMMARY.md) ([E1 Protocol](docs/research/ACL-TSG_STAGE_E1_EXPERIMENTAL_PROTOCOL.md), [E2 Multi-Seed](docs/research/ACL-TSG_STAGE_E2_MULTI_SEED_RESULTS.md), [E3 Metrics](docs/research/ACL-TSG_STAGE_E3_METRIC_EVALUATION.md), [E4 Stats](docs/research/ACL-TSG_STAGE_E4_STATISTICAL_ANALYSIS.md), [E5 Robustness](docs/research/ACL-TSG_STAGE_E5_ROBUSTNESS_REPORT.md), [E6 Verification](docs/research/ACL-TSG_STAGE_E6_FINAL_VERIFICATION.md))
+- [Phase 1–4.7 Experiment Results](docs/research/EXPERIMENT_RESULTS.md)
+- [Limitations & Non-Claims](docs/research/LIMITATIONS.md)
+
+### Historical Reports (`docs/archive/`)
+- Prior stage development, acceptance, diagnosis, and cleanup audit reports are preserved in [docs/archive/](docs/archive/ACL-TSG_COMPLETION_AUDIT.md).
 
 ---
 

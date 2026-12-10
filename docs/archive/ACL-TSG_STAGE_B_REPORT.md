@@ -69,15 +69,15 @@
 
 ## Files Changed & Added
 
-- Modified: [backend/app/db.py](file:///C:/Users/balaj/ACL-TSG/backend/app/db.py)
-- Modified: [backend/app/schemas.py](file:///C:/Users/balaj/ACL-TSG/backend/app/schemas.py)
-- Modified: [backend/app/job_runner.py](file:///C:/Users/balaj/ACL-TSG/backend/app/job_runner.py)
-- Modified: [backend/app/main.py](file:///C:/Users/balaj/ACL-TSG/backend/app/main.py)
-- Modified: [frontend/index.html](file:///C:/Users/balaj/ACL-TSG/frontend/index.html)
-- Modified: [frontend/style.css](file:///C:/Users/balaj/ACL-TSG/frontend/style.css)
-- Modified: [frontend/script.js](file:///C:/Users/balaj/ACL-TSG/frontend/script.js)
-- Added: [backend/tests/test_stage_b.py](file:///C:/Users/balaj/ACL-TSG/backend/tests/test_stage_b.py)
-- Added: [ACL-TSG_STAGE_B_REPORT.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_B_REPORT.md)
+- Modified: [backend/app/db.py](../../backend/app/db.py)
+- Modified: [backend/app/schemas.py](../../backend/app/schemas.py)
+- Modified: [backend/app/job_runner.py](../../backend/app/job_runner.py)
+- Modified: [backend/app/main.py](../../backend/app/main.py)
+- Modified: [frontend/index.html](../../frontend/index.html)
+- Modified: [frontend/style.css](../../frontend/style.css)
+- Modified: [frontend/script.js](../../frontend/script.js)
+- Added: [backend/tests/test_stage_b.py](../../backend/tests/test_stage_b.py)
+- Added: [ACL-TSG_STAGE_B_REPORT.md](ACL-TSG_STAGE_B_REPORT.md)
 
 ## API & Database Summary
 

@@ -88,7 +88,7 @@ Verified via headless browser automation against an isolated Uvicorn instance se
 
 1. **Automated Test Suites (`C:\Users\balaj\ACL-TSG\.venv-project\Scripts\python.exe`):**
    - `timegan/`: **86 passed, 3 subtests passed** (baseline TimeGAN parity, logical loss, projection, diversity, phase diagnostics unchanged).
-   - `backend/tests/`: **23 passed** (includes [test_stage_a.py](file:///C:/Users/balaj/ACL-TSG/backend/tests/test_stage_a.py), [test_api.py](file:///C:/Users/balaj/ACL-TSG/backend/tests/test_api.py), [test_db.py](file:///C:/Users/balaj/ACL-TSG/backend/tests/test_db.py), [test_csv_validation.py](file:///C:/Users/balaj/ACL-TSG/backend/tests/test_csv_validation.py), [test_generation_jobs.py](file:///C:/Users/balaj/ACL-TSG/backend/tests/test_generation_jobs.py)).
+   - `backend/tests/`: **23 passed** (includes [test_stage_a.py](../../backend/tests/test_stage_a.py), [test_api.py](../../backend/tests/test_api.py), [test_db.py](../../backend/tests/test_db.py), [test_csv_validation.py](../../backend/tests/test_csv_validation.py), [test_generation_jobs.py](../../backend/tests/test_generation_jobs.py)).
    - `node --check frontend/script.js`: **exit 0**.
 2. **Real Database & Artifact Read-Only Verification (`storage/acl_tsg.db`):**
    - Counts untouched: `{'datasets': 1, 'rules': 0, 'conflict_scans': 3, 'generation_jobs': 2, 'experiment_history': 2}`.
@@ -102,8 +102,8 @@ Verified via headless browser automation against an isolated Uvicorn instance se
 ## Known Limitations & Non-Critical Observations
 
 1. **Custom Hard Rules Are Check-Only (`timegan/acl_tsg/` Scope):** By design in Stage A (preserving baseline TimeGAN & `repair_ohlcv`), custom scalar `hard` rules are verified by conflict detection and checked post-generation before and after repair, not projected or trained directly.
-2. **Analytics Card Label ([frontend/script.js](file:///C:/Users/balaj/ACL-TSG/frontend/script.js#L1537)):** Still reads `OHLCV Violations (Base → Repaired)` for `res.baseline_violations → res.repaired_violations` when user hard rules are active.
-3. **Missing `strict_rule_enforcement` UI Toggle ([frontend/index.html](file:///C:/Users/balaj/ACL-TSG/frontend/index.html#L525-L567)):** Available in `POST /api/jobs` API (`GenerationJobRequest.strict_rule_enforcement`), not yet exposed as a form input in the Generator UI.
+2. **Analytics Card Label ([frontend/script.js](../../frontend/script.js#L1537)):** Still reads `OHLCV Violations (Base → Repaired)` for `res.baseline_violations → res.repaired_violations` when user hard rules are active.
+3. **Missing `strict_rule_enforcement` UI Toggle ([frontend/index.html](../../frontend/index.html#L525-L567)):** Available in `POST /api/jobs` API (`GenerationJobRequest.strict_rule_enforcement`), not yet exposed as a form input in the Generator UI.
 4. **Responsive Layout Polish:** Minor horizontal overflow of header actions at narrow viewport width (`862x746`) and un-spaced metric row label/value flex in Data Quality Analysis (`Completeness100%`).
 
 ## Remaining Critical Issues

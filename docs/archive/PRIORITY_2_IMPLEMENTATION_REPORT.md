@@ -8,17 +8,17 @@
 ## 1. Files Created and Modified
 
 ### Created
-- [backend/app/schemas.py](./backend/app/schemas.py) — Pydantic v2 request/response models for health/status, dataset uploads & metadata, rules CRUD, conflict scanning/verification, read-only generation jobs/results, experiment history, and read-only historical research phases.
-- [backend/tests/test_api.py](./backend/tests/test_api.py) — 5 API integration tests using `TestClient` against isolated temporary SQLite databases and upload directories via `create_app(db_path=..., upload_dir=...)`.
-- [frontend/vendor/chart.umd.min.js](./frontend/vendor/chart.umd.min.js) — Local bundled copy of Chart.js 4.4.2 UMD (205,488 bytes) for offline execution.
+- [backend/app/schemas.py](../../backend/app/schemas.py) — Pydantic v2 request/response models for health/status, dataset uploads & metadata, rules CRUD, conflict scanning/verification, read-only generation jobs/results, experiment history, and read-only historical research phases.
+- [backend/tests/test_api.py](../../backend/tests/test_api.py) — 5 API integration tests using `TestClient` against isolated temporary SQLite databases and upload directories via `create_app(db_path=..., upload_dir=...)`.
+- [frontend/vendor/chart.umd.min.js](../../frontend/vendor/chart.umd.min.js) — Local bundled copy of Chart.js 4.4.2 UMD (205,488 bytes) for offline execution.
 - [PRIORITY_2_IMPLEMENTATION_REPORT.md](./PRIORITY_2_IMPLEMENTATION_REPORT.md) — This report.
 
 ### Modified
-- [.gitignore](./.gitignore) — Added `storage/*.db`, `storage/*.db-wal`, `storage/*.db-shm` (verified via `git check-ignore`).
-- [backend/app/main.py](./backend/app/main.py) — Integrated `ACLTSGDatabase`, lifespan DB initialization + stale active job recovery (`mark_stale_active_jobs_failed`), consistent HTTP error handlers, static frontend serving (`/`), and Priority 2 API endpoints.
-- [frontend/index.html](./frontend/index.html) — Removed external Google Fonts CDN `<link>` tags and Chart.js CDN `<script>` tag; loaded `vendor/chart.umd.min.js`; replaced fabricated KPI/analytics/experiment placeholders with database-backed DOM targets and Priority 2 read-only generator notice.
-- [frontend/script.js](./frontend/script.js) — Fixed missing `populateColumnAnalysis` reference, added `escapeHtml`, configured automatic `API_BASE` (`""` same-origin when served by FastAPI, `"http://127.0.0.1:8000"` on port `5500` or `file:`), and connected Dashboard, Dataset Upload/Sample/Selector, Rules CRUD, Conflict Scan/History, Generator Job History (read-only), Analytics, and Experiments (SQLite demo runs + read-only Phase 2–4.7 reports).
-- [frontend/style.css](./frontend/style.css) — Added missing sidebar/drop-zone/status/banner/modal CSS classes (`.sidebar.collapsed`, `.main-wrapper.expanded`, `.sidebar.mobile-open`, `.drop-zone.dragging`, `.empty-state`, `.error-banner`, `.form-row-2`, `.rule-meta-row`, `.research-json`, `.status*`).
+- [.gitignore](../../.gitignore) — Added `storage/*.db`, `storage/*.db-wal`, `storage/*.db-shm` (verified via `git check-ignore`).
+- [backend/app/main.py](../../backend/app/main.py) — Integrated `ACLTSGDatabase`, lifespan DB initialization + stale active job recovery (`mark_stale_active_jobs_failed`), consistent HTTP error handlers, static frontend serving (`/`), and Priority 2 API endpoints.
+- [frontend/index.html](../../frontend/index.html) — Removed external Google Fonts CDN `<link>` tags and Chart.js CDN `<script>` tag; loaded `vendor/chart.umd.min.js`; replaced fabricated KPI/analytics/experiment placeholders with database-backed DOM targets and Priority 2 read-only generator notice.
+- [frontend/script.js](../../frontend/script.js) — Fixed missing `populateColumnAnalysis` reference, added `escapeHtml`, configured automatic `API_BASE` (`""` same-origin when served by FastAPI, `"http://127.0.0.1:8000"` on port `5500` or `file:`), and connected Dashboard, Dataset Upload/Sample/Selector, Rules CRUD, Conflict Scan/History, Generator Job History (read-only), Analytics, and Experiments (SQLite demo runs + read-only Phase 2–4.7 reports).
+- [frontend/style.css](../../frontend/style.css) — Added missing sidebar/drop-zone/status/banner/modal CSS classes (`.sidebar.collapsed`, `.main-wrapper.expanded`, `.sidebar.mobile-open`, `.drop-zone.dragging`, `.empty-state`, `.error-banner`, `.form-row-2`, `.rule-meta-row`, `.research-json`, `.status*`).
 
 ---
 
@@ -56,7 +56,7 @@
 
 - **Connected Panels:** Dashboard KPIs, Dataset Upload & Inspector (including sample dataset loading and dataset switcher), Rule Configuration (list/toggle/add/delete persisted in SQLite), Conflict Detection (`Run Conflict Scan` + saved scan history), Generator Job History table (read-only in Priority 2), Analytics (renders charts/cards only from real persisted completed generation results or displays empty state), Experiments (separates SQLite demonstration runs from read-only Phase 2–4.7 research artifacts), and Settings/Health status indicators.
 - **Loading, Empty, and Error States:** Explicit empty states replace fabricated metrics; `#api-error-banner` surfaces backend connectivity errors; button loading feedback and error toasts guard write actions.
-- **Offline Assets:** Zero external `http://` or `https://` URLs remain in `frontend/index.html`, `frontend/script.js`, or `frontend/style.css` (automated regex check found `EXTERNAL_URLS: []`). Chart.js 4.4.2 is bundled at [frontend/vendor/chart.umd.min.js](./frontend/vendor/chart.umd.min.js).
+- **Offline Assets:** Zero external `http://` or `https://` URLs remain in `frontend/index.html`, `frontend/script.js`, or `frontend/style.css` (automated regex check found `EXTERNAL_URLS: []`). Chart.js 4.4.2 is bundled at [frontend/vendor/chart.umd.min.js](../../frontend/vendor/chart.umd.min.js).
 
 ---
 
@@ -65,7 +65,7 @@
 All checks ran after the final source edits, without modifying historical `timegan/results/` outputs or running model training:
 
 1. **Backend Unit & API Test Suite** (`.venv\Scripts\python.exe -m pytest backend/tests -v`):
-   - **Result:** `10 passed, 2 warnings in 2.48s` (`5` SQLite tests in [backend/tests/test_db.py](./backend/tests/test_db.py) + `5` FastAPI integration tests in [backend/tests/test_api.py](./backend/tests/test_api.py)).
+   - **Result:** `10 passed, 2 warnings in 2.48s` (`5` SQLite tests in [backend/tests/test_db.py](../../backend/tests/test_db.py) + `5` FastAPI integration tests in [backend/tests/test_api.py](../../backend/tests/test_api.py)).
 2. **Existing TimeGAN & ACL-TSG Suite** (`..\.venv\Scripts\python.exe -m pytest -q` inside `timegan/`):
    - **Result:** `86 passed, 1 warning, 3 subtests passed in 15.22s`.
 3. **Live `uvicorn` HTTP & Static Asset Probe** (`backend.app.main:app` on ephemeral localhost port `55599`):

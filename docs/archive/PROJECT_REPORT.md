@@ -98,7 +98,7 @@ by enumerating all 15 equality-block partitions of the 4 OHLC variables, computi
 
 ## 5. Summary of Experimental Phases & Final Conclusions
 
-*(Full tables and metrics are documented in [EXPERIMENT_RESULTS.md](EXPERIMENT_RESULTS.md).)*
+*(Full tables and metrics are documented in [EXPERIMENT_RESULTS.md](../research/EXPERIMENT_RESULTS.md).)*
 
 1. **Stages 1–9 (Price-Level TimeGAN + Repair, 1 epoch, seed 42):** Raw baseline produced `14,196` violations across `4,368` rows; both coordinate-wise and joint least-squares projection reduced violations to `0`, with joint projection cutting squared OHLC movement roughly in half (`17.40M` vs. `34.66M`), though collapsing to `Low = Open = Close` on all 4,368 rows and showing severe level mismatch (`KS D = 1.0`).
 2. **Phase 2 (Return Preprocessing, 5 epochs, `hidden_dim=8`, seed 42):** Return-feature modeling improved return-space W1 (`0.00708` on `close_log_return`) and reduced raw violations (`654` across `360` rows -> `0` post-repair), but price levels still drifted (`KS D = 1.0`), `TSTR` RMSE (`0.1265`) underperformed the zero-return reference (`0.0771`), lag-1 return ACF was overly persistent (`0.739` vs. `-0.0016` test), and flattened sequence effective rank was low (`4.105` vs. `19.937` test).
@@ -120,10 +120,10 @@ by enumerating all 15 equality-block partitions of the 4 OHLC variables, computi
 
 ## 6. Reproducibility & References
 
-See [README.md](README.md) for environment setup and exact commands, [EXPERIMENT_RESULTS.md](EXPERIMENT_RESULTS.md) for full tables, and [LIMITATIONS.md](LIMITATIONS.md) for scope guardrails.
+See [README.md](../../README.md) for environment setup and exact commands, [EXPERIMENT_RESULTS.md](../research/EXPERIMENT_RESULTS.md) for full tables, and [LIMITATIONS.md](../research/LIMITATIONS.md) for scope guardrails.
 
 ### References
 1. Jinsung Yoon, Daniel Jarrett, and Mihaela van der Schaar. *Time-series Generative Adversarial Networks.* Neural Information Processing Systems (NeurIPS), 2019. Original codebase: https://github.com/jsyoon0823/TimeGAN.git
-2. PyTorch 2 TimeGAN adaptation (`haufjan`, MIT License — [timegan/LICENSE](timegan/LICENSE)).
+2. PyTorch 2 TimeGAN adaptation (`haufjan`, MIT License — [timegan/LICENSE](../../timegan/LICENSE)).
 3. Stock dataset reference: https://finance.yahoo.com/quote/GOOG/history?p=GOOG
 4. Energy dataset reference: http://archive.ics.uci.edu/ml/datasets/Appliances+energy+prediction

@@ -18,7 +18,7 @@
 
 ## Defects Demonstrated & Fixed During Verification
 
-Two real concurrency defects in [backend/app/job_runner.py](file:///C:/Users/balaj/ACL-TSG/backend/app/job_runner.py) were exposed during live testing and fixed strictly within scope:
+Two real concurrency defects in [backend/app/job_runner.py](../../backend/app/job_runner.py) were exposed during live testing and fixed strictly within scope:
 
 1. **Cross-Thread `redirect_stdout` Exception Leakage (`_StageCaptureStream`):**  
    - **Defect Observed:** `contextlib.redirect_stdout(capture)` replaces process-wide `sys.stdout`. While a worker thread executed `run_acl_tsg`, calling `print()` from another thread after `cancel_event.set()` routed into `_StageCaptureStream.write()` and raised `_JobCancelledError` on the caller thread (`verify_stage_b_risks.py` failed at `print(...)`).  
@@ -92,8 +92,8 @@ Executed after the final edit using `C:\Users\balaj\ACL-TSG\.venv-project\Script
 
 ## Files Changed During Risk Verification
 
-- Modified: [backend/app/job_runner.py](file:///C:/Users/balaj/ACL-TSG/backend/app/job_runner.py) (`_StageCaptureStream` worker-thread isolation + `_submit_lock` atomic wrap around final result persistence and `status="completed"`).
-- Added: [ACL-TSG_STAGE_B_FINAL_VERIFICATION.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_B_FINAL_VERIFICATION.md).
+- Modified: [backend/app/job_runner.py](../../backend/app/job_runner.py) (`_StageCaptureStream` worker-thread isolation + `_submit_lock` atomic wrap around final result persistence and `status="completed"`).
+- Added: [ACL-TSG_STAGE_B_FINAL_VERIFICATION.md](ACL-TSG_STAGE_B_FINAL_VERIFICATION.md).
 
 ---
 

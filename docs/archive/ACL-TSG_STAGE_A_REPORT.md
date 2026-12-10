@@ -51,13 +51,13 @@ Stage A resolves P0 correctness, data integrity, and security findings without a
 
 ## Modified & Added Files
 
-- Modified: [backend/app/db.py](file:///C:/Users/balaj/ACL-TSG/backend/app/db.py)
-- Modified: [backend/app/schemas.py](file:///C:/Users/balaj/ACL-TSG/backend/app/schemas.py)
-- Modified: [backend/app/job_runner.py](file:///C:/Users/balaj/ACL-TSG/backend/app/job_runner.py)
-- Modified: [backend/app/main.py](file:///C:/Users/balaj/ACL-TSG/backend/app/main.py)
-- Modified: [frontend/script.js](file:///C:/Users/balaj/ACL-TSG/frontend/script.js)
-- Added: [backend/tests/test_stage_a.py](file:///C:/Users/balaj/ACL-TSG/backend/tests/test_stage_a.py)
-- Added: [ACL-TSG_STAGE_A_REPORT.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_A_REPORT.md)
+- Modified: [backend/app/db.py](../../backend/app/db.py)
+- Modified: [backend/app/schemas.py](../../backend/app/schemas.py)
+- Modified: [backend/app/job_runner.py](../../backend/app/job_runner.py)
+- Modified: [backend/app/main.py](../../backend/app/main.py)
+- Modified: [frontend/script.js](../../frontend/script.js)
+- Added: [backend/tests/test_stage_a.py](../../backend/tests/test_stage_a.py)
+- Added: [ACL-TSG_STAGE_A_REPORT.md](ACL-TSG_STAGE_A_REPORT.md)
 
 ---
 

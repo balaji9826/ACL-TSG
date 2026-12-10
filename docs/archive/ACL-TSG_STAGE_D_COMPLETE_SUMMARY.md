@@ -25,14 +25,14 @@ Root-cause investigation across metric code (`timegan/acl_tsg/training_diagnosti
 
 ## 2. What Was Fixed (Stage D2)
 
-Only verified application, default-configuration, and diagnostic-clarity defects were changed (full details in [ACL-TSG_STAGE_D2_IMPLEMENTATION_REPORT.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_D2_IMPLEMENTATION_REPORT.md)):
+Only verified application, default-configuration, and diagnostic-clarity defects were changed (full details in [ACL-TSG_STAGE_D2_IMPLEMENTATION_REPORT.md](ACL-TSG_STAGE_D2_IMPLEMENTATION_REPORT.md)):
 
 | Area | Change | Files |
 |---|---|---|
-| Generator Default & Undertraining Guard | Changed UI default `#gen-epochs` from `1` to `5` (paired with `hidden_dim=8`) with clear CPU timing & smoke-test guidance; preserved `epochs=1` API support while emitting explicit `epochs < 5` warnings in `job_runner.py` and `evaluator.py`. | [index.html](file:///C:/Users/balaj/ACL-TSG/frontend/index.html), [job_runner.py](file:///C:/Users/balaj/ACL-TSG/backend/app/job_runner.py), [evaluator.py](file:///C:/Users/balaj/ACL-TSG/backend/app/evaluator.py) |
-| Collapse Type Classification | Added `collapse_type` (`amplitude_collapse`, `low_rank_structural`, `severe_constant_collapse`, `moderate_diversity_deficit`, `low_risk`, `unavailable`), `total_variance`, and `top1_eigenvalue_share` to `_assess_mode_collapse`, plus Generator/Analytics UI display. | [evaluator.py](file:///C:/Users/balaj/ACL-TSG/backend/app/evaluator.py), [script.js](file:///C:/Users/balaj/ACL-TSG/frontend/script.js) |
-| Scale Separation & Clamping Audit | Exposed `close_level_w1`, `inverse_volume_zero_or_negative_count`, and `diagnostic_notes` in evaluation outputs and UI so share-Volume units no longer obscure dollar-level fidelity. | [evaluator.py](file:///C:/Users/balaj/ACL-TSG/backend/app/evaluator.py), [script.js](file:///C:/Users/balaj/ACL-TSG/frontend/script.js) |
-| Regression Tests | Added 4 unit/API tests covering collapse classification, scale diagnostics, end-to-end API propagation, and preserved `ACLTSGConfig` research defaults. | [test_stage_d_diagnostics.py](file:///C:/Users/balaj/ACL-TSG/backend/tests/test_stage_d_diagnostics.py) |
+| Generator Default & Undertraining Guard | Changed UI default `#gen-epochs` from `1` to `5` (paired with `hidden_dim=8`) with clear CPU timing & smoke-test guidance; preserved `epochs=1` API support while emitting explicit `epochs < 5` warnings in `job_runner.py` and `evaluator.py`. | [index.html](../../frontend/index.html), [job_runner.py](../../backend/app/job_runner.py), [evaluator.py](../../backend/app/evaluator.py) |
+| Collapse Type Classification | Added `collapse_type` (`amplitude_collapse`, `low_rank_structural`, `severe_constant_collapse`, `moderate_diversity_deficit`, `low_risk`, `unavailable`), `total_variance`, and `top1_eigenvalue_share` to `_assess_mode_collapse`, plus Generator/Analytics UI display. | [evaluator.py](../../backend/app/evaluator.py), [script.js](../../frontend/script.js) |
+| Scale Separation & Clamping Audit | Exposed `close_level_w1`, `inverse_volume_zero_or_negative_count`, and `diagnostic_notes` in evaluation outputs and UI so share-Volume units no longer obscure dollar-level fidelity. | [evaluator.py](../../backend/app/evaluator.py), [script.js](../../frontend/script.js) |
+| Regression Tests | Added 4 unit/API tests covering collapse classification, scale diagnostics, end-to-end API propagation, and preserved `ACLTSGConfig` research defaults. | [test_stage_d_diagnostics.py](../../backend/tests/test_stage_d_diagnostics.py) |
 
 ---
 

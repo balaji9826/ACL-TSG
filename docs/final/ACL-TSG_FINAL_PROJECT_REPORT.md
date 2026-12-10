@@ -82,10 +82,10 @@ Synthetic financial time-series generation with deep recurrent GANs often breaks
 
 ## 7. List of Figures
 
-- **Figure 1:** [Stage E2 Multi-Seed Marginal Fidelity, Covariance Rank & Correlation Comparison (`fig1_multiseed_fidelity_diversity.png`)](docs/figures/fig1_multiseed_fidelity_diversity.png)
-- **Figure 2:** [Stage E2 Raw vs. Repaired Built-in OHLCV & Soft-Rule Compliance (`fig2_rule_compliance_raw_vs_repaired.png`)](docs/figures/fig2_rule_compliance_raw_vs_repaired.png)
-- **Figure 3:** [Stage E2 TSTR vs. TRTR Predictive Utility & CPU Runtime Breakdown (`fig3_utility_and_runtime.png`)](docs/figures/fig3_utility_and_runtime.png)
-- **Figure 4:** [Stage E5 Robustness Across Sequence Lengths, Market Regimes & Rule Thresholds (`fig4_e5_robustness_sensitivity.png`)](docs/figures/fig4_e5_robustness_sensitivity.png)
+- **Figure 1:** [Stage E2 Multi-Seed Marginal Fidelity, Covariance Rank & Correlation Comparison (`fig1_multiseed_fidelity_diversity.png`)](../figures/fig1_multiseed_fidelity_diversity.png)
+- **Figure 2:** [Stage E2 Raw vs. Repaired Built-in OHLCV & Soft-Rule Compliance (`fig2_rule_compliance_raw_vs_repaired.png`)](../figures/fig2_rule_compliance_raw_vs_repaired.png)
+- **Figure 3:** [Stage E2 TSTR vs. TRTR Predictive Utility & CPU Runtime Breakdown (`fig3_utility_and_runtime.png`)](../figures/fig3_utility_and_runtime.png)
+- **Figure 4:** [Stage E5 Robustness Across Sequence Lengths, Market Regimes & Rule Thresholds (`fig4_e5_robustness_sensitivity.png`)](../figures/fig4_e5_robustness_sensitivity.png)
 
 ---
 
@@ -193,13 +193,13 @@ Stages A–E transformed ACL-TSG from a prototype into an end-to-end verified sy
 | `TSTR` Close RMSE | `0.02293 ± 0.00469` | `0.02293 ± 0.00471` | `0.01439` *(TRTR)* | `-0.000001` (`0.931` / `1.000`) |
 | Single-Fit Train Time (s) | `35.91 ± 1.06 s` | `38.39 ± 1.62 s` | — | `+2.48 s (+6.9%)` |
 
-![Multi-Seed Fidelity and Diversity](docs/figures/fig1_multiseed_fidelity_diversity.png)
-![Rule Compliance Raw vs Repaired](docs/figures/fig2_rule_compliance_raw_vs_repaired.png)
-![TSTR Utility and Runtime](docs/figures/fig3_utility_and_runtime.png)
+![Multi-Seed Fidelity and Diversity](../figures/fig1_multiseed_fidelity_diversity.png)
+![Rule Compliance Raw vs Repaired](../figures/fig2_rule_compliance_raw_vs_repaired.png)
+![TSTR Utility and Runtime](../figures/fig3_utility_and_runtime.png)
 
 **Stage E5 Robustness Summary (`seed = 42`):** Validation selected `w = 0.1` on `seq_len = 16` (`soft_vol_2m` `84 -> 79`, `rank 5.5409 -> 5.5567` vs. `40.56` real) and selected `w = 0.0` elsewhere (`seq_len = 12` fixed `2,647` built-in violations via `repair_ohlcv`; `1,500`-row regimes dropped rank to `1.5–1.6`; `vol >= 5M` raw penalty dominated `validation_score`).
 
-![Robustness Sensitivity](docs/figures/fig4_e5_robustness_sensitivity.png)
+![Robustness Sensitivity](../figures/fig4_e5_robustness_sensitivity.png)
 
 ---
 

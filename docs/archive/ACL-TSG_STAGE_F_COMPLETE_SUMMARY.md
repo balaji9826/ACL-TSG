@@ -10,16 +10,16 @@
 
 | Deliverable | Path | Purpose |
 |---|---|---|
-| **F1** Project Audit | [ACL-TSG_STAGE_F1_PROJECT_AUDIT.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_F1_PROJECT_AUDIT.md) | Authoritative module-by-module code, API, DB, and boundary audit |
-| **F2** Technical Docs | [ACL-TSG_FINAL_TECHNICAL_DOCUMENTATION.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_FINAL_TECHNICAL_DOCUMENTATION.md) | 19-section engineering doc with equations, algorithms, schemas, setup & tests |
-| **F3** Research Paper | [ACL-TSG_RESEARCH_PAPER.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_RESEARCH_PAPER.md) | IEEE-structured manuscript with Stages E2–E5 data, neutral/negative findings & real references |
-| **F4** Plots / Figures | [docs/figures/](file:///C:/Users/balaj/ACL-TSG/docs/figures) (`fig1..fig4.png`) | Publication Matplotlib figures generated directly from `stage_e_summary.json` |
-| **F5** Project Report | [ACL-TSG_FINAL_PROJECT_REPORT.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_FINAL_PROJECT_REPORT.md) | Complete 22-section academic report with institutional/signature placeholders |
-| **F6** Presentation | [ACL-TSG_FINAL_PRESENTATION.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_FINAL_PRESENTATION.md) | 20-slide deck with visuals/charts and speaker notes |
-| **F7** GitHub Docs | [README.md](file:///C:/Users/balaj/ACL-TSG/README.md) | Updated top-level repository documentation reflecting Stages A–E |
-| **F8** Demo Guide | [ACL-TSG_FINAL_DEMO_GUIDE.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_FINAL_DEMO_GUIDE.md) | Reproducible 12-step live demonstration workflow + reliability boundaries |
-| **F9** Verification | [ACL-TSG_STAGE_F_FINAL_VERIFICATION.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_F_FINAL_VERIFICATION.md) | Automated, startup, browser, hygiene, and claim-accuracy verification record |
-| **F10** Delivery Summary | [ACL-TSG_STAGE_F_COMPLETE_SUMMARY.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_F_COMPLETE_SUMMARY.md) | Final consolidated project delivery report (this file) |
+| **F1** Project Audit | [ACL-TSG_STAGE_F1_PROJECT_AUDIT.md](ACL-TSG_STAGE_F1_PROJECT_AUDIT.md) | Authoritative module-by-module code, API, DB, and boundary audit |
+| **F2** Technical Docs | [ACL-TSG_FINAL_TECHNICAL_DOCUMENTATION.md](../final/ACL-TSG_FINAL_TECHNICAL_DOCUMENTATION.md) | 19-section engineering doc with equations, algorithms, schemas, setup & tests |
+| **F3** Research Paper | [ACL-TSG_RESEARCH_PAPER.md](../final/ACL-TSG_RESEARCH_PAPER.md) | IEEE-structured manuscript with Stages E2–E5 data, neutral/negative findings & real references |
+| **F4** Plots / Figures | [docs/figures/](../figures) (`fig1..fig4.png`) | Publication Matplotlib figures generated directly from `stage_e_summary.json` |
+| **F5** Project Report | [ACL-TSG_FINAL_PROJECT_REPORT.md](../final/ACL-TSG_FINAL_PROJECT_REPORT.md) | Complete 22-section academic report with institutional/signature placeholders |
+| **F6** Presentation | [ACL-TSG_FINAL_PRESENTATION.md](../final/ACL-TSG_FINAL_PRESENTATION.md) | 20-slide deck with visuals/charts and speaker notes |
+| **F7** GitHub Docs | [README.md](../../README.md) | Updated top-level repository documentation reflecting Stages A–E |
+| **F8** Demo Guide | [ACL-TSG_FINAL_DEMO_GUIDE.md](../final/ACL-TSG_FINAL_DEMO_GUIDE.md) | Reproducible 12-step live demonstration workflow + reliability boundaries |
+| **F9** Verification | [ACL-TSG_STAGE_F_FINAL_VERIFICATION.md](ACL-TSG_STAGE_F_FINAL_VERIFICATION.md) | Automated, startup, browser, hygiene, and claim-accuracy verification record |
+| **F10** Delivery Summary | [ACL-TSG_STAGE_F_COMPLETE_SUMMARY.md](ACL-TSG_STAGE_F_COMPLETE_SUMMARY.md) | Final consolidated project delivery report (this file) |
 
 ---
 

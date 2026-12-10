@@ -4,9 +4,10 @@ PyTorch 2 implementation of TimeGAN (Yoon et al., NeurIPS 2019) extended with th
 
 For the full project report, experiment tables, limitations, and final research conclusions, see the top-level documentation:
 - [Project README](../README.md)
-- [Project Report](../PROJECT_REPORT.md)
-- [Experiment Results](../EXPERIMENT_RESULTS.md)
-- [Limitations](../LIMITATIONS.md)
+- [Final Project Report](../docs/final/ACL-TSG_FINAL_PROJECT_REPORT.md)
+- [Experiment Results](../docs/research/EXPERIMENT_RESULTS.md)
+- [Limitations](../docs/research/LIMITATIONS.md)
+- [Archived Initial Project Report](../docs/archive/PROJECT_REPORT.md)
 
 ## Attribution & References
 - Jinsung Yoon, Daniel Jarrett, Mihaela van der Schaar, *"Time-series Generative Adversarial Networks,"* Neural Information Processing Systems (NeurIPS), 2019.

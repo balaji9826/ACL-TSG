@@ -1,7 +1,7 @@
 # ACL-TSG — Final Technical Documentation
 
 **Version:** Stage F Release (`v2.0` Web + Evaluation + Stage E Validation)
-**License:** MIT ([LICENSE](LICENSE))
+**License:** MIT ([LICENSE](../../LICENSE))
 
 ---
 

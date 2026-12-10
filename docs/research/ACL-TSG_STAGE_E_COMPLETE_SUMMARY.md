@@ -11,7 +11,7 @@
 - **Dataset Included:** `timegan/data/stock_data.csv` (`3,685` rows, `6` columns `Open, High, Low, Close, Adj_Close, Volume`, SHA-256 `0204bf32559fc493...`), chronological `70% / 15% / 15%` split (`2,579 / 553 / 553` rows), training-only `StandardScaler`, training-only close anchoring.
 - **Dataset Excluded (Out-of-Scope):** `timegan/data/energy_data.csv` (`19,735` rows, `28` appliance energy/weather features, SHA-256 `d369bdd8dbe70742...`) — verified cleanly rejected by `analyze_ohlcv_dataframe` (`Missing required OHLCV column(s): open, high, low, close, volume`).
 - **Primary Multi-Seed Config (`E2`, `N = 5` Paired Seeds):** `seeds = [17, 42, 73, 101, 202]`, `GRU`, `hidden_dim=8`, `num_layers=2`, `epochs=5`, `batch_size=32`, `sequence_length=8`, `recovery_output_activation="linear"`, `price_floor=1e-12`, `cvar_alpha=0.95`, `Rule(soft_vol_2m: volume >= 2,000,000, weight=1.0)`, candidate weights `(0.0, 0.1)` selected strictly on validation split.
-- **Experiment Output Directory:** `timegan/results/stage_e_validation/` ([stage_e_summary.json](file:///C:/Users/balaj/ACL-TSG/timegan/results/stage_e_validation/stage_e_summary.json)).
+- **Experiment Output Directory:** `timegan/results/stage_e_validation/` ([stage_e_summary.json](../../timegan/results/stage_e_validation/stage_e_summary.json)).
 
 ---
 
@@ -74,9 +74,9 @@
 ---
 
 ## Deliverables Index
-- [ACL-TSG_STAGE_E1_EXPERIMENTAL_PROTOCOL.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_E1_EXPERIMENTAL_PROTOCOL.md)
-- [ACL-TSG_STAGE_E2_MULTI_SEED_RESULTS.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_E2_MULTI_SEED_RESULTS.md)
-- [ACL-TSG_STAGE_E3_METRIC_EVALUATION.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_E3_METRIC_EVALUATION.md)
-- [ACL-TSG_STAGE_E4_STATISTICAL_ANALYSIS.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_E4_STATISTICAL_ANALYSIS.md)
-- [ACL-TSG_STAGE_E5_ROBUSTNESS_REPORT.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_E5_ROBUSTNESS_REPORT.md)
-- [ACL-TSG_STAGE_E6_FINAL_VERIFICATION.md](file:///C:/Users/balaj/ACL-TSG/ACL-TSG_STAGE_E6_FINAL_VERIFICATION.md)
+- [ACL-TSG_STAGE_E1_EXPERIMENTAL_PROTOCOL.md](ACL-TSG_STAGE_E1_EXPERIMENTAL_PROTOCOL.md)
+- [ACL-TSG_STAGE_E2_MULTI_SEED_RESULTS.md](ACL-TSG_STAGE_E2_MULTI_SEED_RESULTS.md)
+- [ACL-TSG_STAGE_E3_METRIC_EVALUATION.md](ACL-TSG_STAGE_E3_METRIC_EVALUATION.md)
+- [ACL-TSG_STAGE_E4_STATISTICAL_ANALYSIS.md](ACL-TSG_STAGE_E4_STATISTICAL_ANALYSIS.md)
+- [ACL-TSG_STAGE_E5_ROBUSTNESS_REPORT.md](ACL-TSG_STAGE_E5_ROBUSTNESS_REPORT.md)
+- [ACL-TSG_STAGE_E6_FINAL_VERIFICATION.md](ACL-TSG_STAGE_E6_FINAL_VERIFICATION.md)

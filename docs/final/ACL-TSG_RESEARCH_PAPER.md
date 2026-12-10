@@ -93,20 +93,20 @@ ACL-TSG wraps the core ML package (`timegan/acl_tsg/`) inside a modular FastAPI 
 | **Utility** | `TSTR` Close RMSE | `0.02293 ± 0.00469` | `0.02293 ± 0.00471` | `0.01439` *(TRTR)* | `-0.000001` |
 | **Efficiency** | Single Model Train (s) | `35.91 ± 1.06 s` | `38.39 ± 1.62 s` | — | `+2.48 s (+6.9%)` |
 
-![Stage E2 Fidelity and Diversity](docs/figures/fig1_multiseed_fidelity_diversity.png)
+![Stage E2 Fidelity and Diversity](../figures/fig1_multiseed_fidelity_diversity.png)
 *Figure 1. Per-seed paired comparison (`N = 5` seeds on `stock_data.csv`) showing (a) mean return Wasserstein-1 distance (unitless return SD space), (b) effective sequence covariance rank against the held-out real test rank reference (`19.94`), and (c) cross-feature return correlation MAE.*
 
-![Stage E2 Rule Compliance](docs/figures/fig2_rule_compliance_raw_vs_repaired.png)
+![Stage E2 Rule Compliance](../figures/fig2_rule_compliance_raw_vs_repaired.png)
 *Figure 2. Constraint compliance across seeds `17, 42, 73, 101, 202` comparing (a) built-in OHLCV violations before vs. after `repair_ohlcv` (count across `4,368` rows) and (b) user soft volume `< 2M` rule violations (`4/4` active `w=0.1` seeds improved).*
 
-![Stage E2 TSTR Utility and Runtime](docs/figures/fig3_utility_and_runtime.png)
+![Stage E2 TSTR Utility and Runtime](../figures/fig3_utility_and_runtime.png)
 *Figure 3. (a) Per-seed downstream Close-return Ridge `TSTR` RMSE vs. real-data `TRTR` benchmark (`0.01439`) and (b) mean ± SD CPU wall time (seconds, 1 thread) for Baseline (`35.9 s`), ACL (`38.4 s`), full paired pipeline (`80.9 s`), and evaluation (`15.6 s`).*
 
 ### B. Robustness Probes (Stage E5, `seed = 42`)
 
 Validation selected `w = 0.1` only for `seq_len = 16` (reducing soft volume `< 2M` violations `84 -> 79`, rank `5.5409 -> 5.5567` vs. real `40.56`) and rejected positive logical weights (`selected_w = 0.0`) on `seq_len = 12` (`2,647` raw built-in violations repaired to `0`), `early_1500` (`rank=1.60`), `late_1500` (`rank=1.49`), `threshold_vol_5m`, and `threshold_close_400`. On `threshold_vol_5m`, raw share-scale `mean_soft_rule_violation` (`~399k`) outweighed a small moment-discrepancy gain (`0.7171` vs. `0.7180`), triggering `w = 0.0` selection.
 
-![Stage E5 Robustness Sensitivity](docs/figures/fig4_e5_robustness_sensitivity.png)
+![Stage E5 Robustness Sensitivity](../figures/fig4_e5_robustness_sensitivity.png)
 *Figure 4. Stage E5 robustness probes (`seed = 42`) across sequence lengths (`8, 12, 16`), market regimes (`early_1500` vs. `late_1500`), and rule thresholds (`vol >= 5M`, `close >= 400`), displaying (a) effective covariance rank vs. real test and (b) `TSTR` Close-return RMSE vs. `TRTR`.*
 
 ---

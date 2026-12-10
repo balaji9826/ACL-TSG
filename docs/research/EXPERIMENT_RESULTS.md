@@ -6,7 +6,7 @@ All quantitative values below are compiled directly from saved reports in `timeg
 
 ## 1. Stage 1–9: Price-Level TimeGAN & Coordinate vs. Joint OHLCV Repair
 
-* **Artifact:** [FINAL_AUDIT.md](timegan/results/acl_tsg_final_audit_20261203_045306/FINAL_AUDIT.md), [stage9_joint_vs_coordinate_comparison.md](timegan/results/acl_tsg_joint_projection_evaluation_20261203/run_seed42_joint/stage9_joint_vs_coordinate_comparison.md)
+* **Artifact:** [FINAL_AUDIT.md](../../timegan/results/acl_tsg_final_audit_20261203_045306/FINAL_AUDIT.md), [stage9_joint_vs_coordinate_comparison.md](../../timegan/results/acl_tsg_joint_projection_evaluation_20261203/run_seed42_joint/stage9_joint_vs_coordinate_comparison.md)
 * **Setup:** `stock_data.csv` (3,685 rows; 2,579 train / 553 val / 553 test), seed `42`, `1` epoch, `seq_len=8`, `hidden_dim=4`, `num_layers=2`, `batch_size=128`, CPU (1 thread), `4,368` generated timepoints (`546 × 8`).
 
 | Metric | Raw Baseline | Coordinate-Wise Repair | Joint Least-Squares Projection |
@@ -25,7 +25,7 @@ All quantitative values below are compiled directly from saved reports in `timeg
 
 ## 2. Phase 2: Return-Feature Pipeline Fidelity Evaluation
 
-* **Artifact:** [statistical_temporal_fidelity_report.json](timegan/results/phase2_fidelity_return_stock_seed42_20261203_145412_263274/statistical_temporal_fidelity_report.json) (run dir: `timegan/results/return_stock_seed42_20261203`)
+* **Artifact:** [statistical_temporal_fidelity_report.json](../../timegan/results/phase2_fidelity_return_stock_seed42_20261203_145412_263274/statistical_temporal_fidelity_report.json) (run dir: `timegan/results/return_stock_seed42_20261203`)
 * **Setup:** `5` epochs, `seq_len=8`, `hidden_dim=8`, `num_layers=2`, `batch_size=32`, seed `42`, `StandardScaler`, `linear` Recovery output, `0.0` logical loss.
 
 | Metric | Real Reference | Synthetic Baseline | Synthetic Repaired |
@@ -42,7 +42,7 @@ All quantitative values below are compiled directly from saved reports in `timeg
 
 ## 3. Phase 3 & 3.5: Differentiable Logical Loss Effectiveness Study
 
-* **Artifacts:** [run_20261203_153442_381404](timegan/results/acl_tsg_runs/run_20261203_153442_381404/logical_loss_selection.json), [phase35_effectiveness_report.md](timegan/results/phase35_effectiveness_20261203_155526_279340/phase35_effectiveness_report.md)
+* **Artifacts:** [run_20261203_153442_381404](../../timegan/results/acl_tsg_runs/run_20261203_153442_381404/logical_loss_selection.json), [phase35_effectiveness_report.md](../../timegan/results/phase35_effectiveness_20261203_155526_279340/phase35_effectiveness_report.md)
 * **Setup:** Seeds `17, 42, 73`; fixed logical weights `0, 0.01, 0.1, 1`; `1` epoch; `seq_len=8`; `hidden_dim=4`; `batch_size=128`; train/val only.
 * **Results:** Across all **12** runs (`3 seeds × 4 weights`), raw generated sequences already had **0** OHLCV violations, resulting in **0/42** active logical-loss steps, **0.0** logical loss components, and **0.0** generator logical-to-base gradient ratio. Validation selected weight `0.0` in every case.
 
@@ -50,7 +50,7 @@ All quantitative values below are compiled directly from saved reports in `timeg
 
 ## 4. Phase 4.1 & 4.2: Lag-1 ACF Calibration & Temporal Collapse Diagnosis
 
-* **Artifacts:** [phase41_report.json](timegan/results/phase41_acf_calibration_20261203_164955_811237/phase41_report.json), [phase42_temporal_collapse_report.md](timegan/results/phase42_temporal_collapse_20261203_192555/phase42_temporal_collapse_report.md)
+* **Artifacts:** [phase41_report.json](../../timegan/results/phase41_acf_calibration_20261203_164955_811237/phase41_report.json), [phase42_temporal_collapse_report.md](../../timegan/results/phase42_temporal_collapse_20261203_192555/phase42_temporal_collapse_report.md)
 * **Setup:** `MinMaxScaler(0, 1)` on training return features, `sigmoid` Recovery, `10` epochs/stage, `seq_len=8`, `hidden_dim=4`, `num_layers=2`, `batch_size=128`, seeds `17, 42, 73`, Python `3.14.0` / PyTorch `2.13.0+cpu`.
 * **Parity Gate:** **PASS** (`3/3` seeds, max difference `0.0` against git `HEAD`).
 
@@ -68,16 +68,16 @@ All quantitative values below are compiled directly from saved reports in `timeg
 
 ## 5. Phase 4.3, 4.5, and 4.6: Stage Diagnosis, Joint Ablation, and Noise Probe
 
-* **Phase 4.3 ([report.md](timegan/results/phase43_training_stage_diversity_20261203_201257_689645/report.md)):** Tracked 7 checkpoints × 3 seeds (`21` total). Untrained initialization already exhibited `100.0%` near-neighbors `< 0.01`, output effective rank `1.630`, and Close-return SD ratio `0.0511`. During **joint training**, Generator projected rank contracted from `5.090` (post-Supervisor) to `3.726` (epoch 1), `2.744` (epoch 2), `1.600` (epoch 5), and `1.383` (epoch 10).
-* **Phase 4.5 ([phase45_detailed_report.md](timegan/results/phase45_joint_objective_ablation_20261203_211026_151390/phase45_detailed_report.md)):** Tested 6 joint-objective arms (`A`: original; `B`: no G adversarial; `C`: no raw-latent adversarial; `D`: no mean match; `E`: no std match; `F`: no joint supervised) × 3 seeds (`846.74 s` total). Arm `A` passed exact parity with Phase 4.3. Mean final Recovery projected rank remained collapsed across all arms (`A: 1.384`, `B: 1.378`, `C: 1.382`, `D: 1.374`, `E: 1.032`, `F: 1.308`); Bank A flat sequence rank stayed between `1.002` and `1.921`.
-* **Phase 4.6 ([phase46_latent_noise_diagnosis.md](timegan/results/phase46_latent_noise_diagnosis_20261203_214140_700323/phase46_latent_noise_diagnosis.md)):** Inference-only perturbation study confirmed Generator/Supervisor respond to noise perturbations (`0.0713` / `0.0465` normalized hidden change at epoch 10), ruled out endpoint sigmoid saturation (`0` samples `< 0.001` or `> 0.999`), and measured **Recovery output-head attenuation** (projected finite-difference gain `0.00665` on generated Supervisor states and `0.00643` on training Embedder states vs. recurrent hidden gain `~0.047`).
+* **Phase 4.3 ([report.md](../../timegan/results/phase43_training_stage_diversity_20261203_201257_689645/report.md)):** Tracked 7 checkpoints × 3 seeds (`21` total). Untrained initialization already exhibited `100.0%` near-neighbors `< 0.01`, output effective rank `1.630`, and Close-return SD ratio `0.0511`. During **joint training**, Generator projected rank contracted from `5.090` (post-Supervisor) to `3.726` (epoch 1), `2.744` (epoch 2), `1.600` (epoch 5), and `1.383` (epoch 10).
+* **Phase 4.5 ([phase45_detailed_report.md](../../timegan/results/phase45_joint_objective_ablation_20261203_211026_151390/phase45_detailed_report.md)):** Tested 6 joint-objective arms (`A`: original; `B`: no G adversarial; `C`: no raw-latent adversarial; `D`: no mean match; `E`: no std match; `F`: no joint supervised) × 3 seeds (`846.74 s` total). Arm `A` passed exact parity with Phase 4.3. Mean final Recovery projected rank remained collapsed across all arms (`A: 1.384`, `B: 1.378`, `C: 1.382`, `D: 1.374`, `E: 1.032`, `F: 1.308`); Bank A flat sequence rank stayed between `1.002` and `1.921`.
+* **Phase 4.6 ([phase46_latent_noise_diagnosis.md](../../timegan/results/phase46_latent_noise_diagnosis_20261203_214140_700323/phase46_latent_noise_diagnosis.md)):** Inference-only perturbation study confirmed Generator/Supervisor respond to noise perturbations (`0.0713` / `0.0465` normalized hidden change at epoch 10), ruled out endpoint sigmoid saturation (`0` samples `< 0.001` or `> 0.999`), and measured **Recovery output-head attenuation** (projected finite-difference gain `0.00665` on generated Supervisor states and `0.00643` on training Embedder states vs. recurrent hidden gain `~0.047`).
 
 ---
 
 ## 6. Phase 4.7: Final Recovery Input-Skip Experiment
 
-* **Failed Initial Run (Environment Mismatch):** [phase47_baseline_parity_failure.md](timegan/results/phase47_recovery_input_skip_20261203_220744_972658/phase47_baseline_parity_failure.md) — ran under `.venv` (Python `3.11.9` / PyTorch `2.9.1+cpu` / NumPy `2.3.5`); halted on seed 17 due to a 1-ULP float32 difference in `adversarial_raw` at `batch_diagnostics[456]` (`joint_generator`, epoch 1).
-* **Completed Matched-Runtime Run:** [phase47_comparison_report.md](timegan/results/phase47_recovery_input_skip_20261204_001703_234452/phase47_comparison_report.md) and [phase47_comparison_report.json](timegan/results/phase47_recovery_input_skip_20261204_001703_234452/phase47_comparison_report.json) — ran unchanged under Python `3.14.0` / PyTorch `2.13.0+cpu` / NumPy `2.5.0` (`328.20 s` wall, `315.38 s` CPU).
+* **Failed Initial Run (Environment Mismatch):** [phase47_baseline_parity_failure.md](../../timegan/results/phase47_recovery_input_skip_20261203_220744_972658/phase47_baseline_parity_failure.md) — ran under `.venv` (Python `3.11.9` / PyTorch `2.9.1+cpu` / NumPy `2.3.5`); halted on seed 17 due to a 1-ULP float32 difference in `adversarial_raw` at `batch_diagnostics[456]` (`joint_generator`, epoch 1).
+* **Completed Matched-Runtime Run:** [phase47_comparison_report.md](../../timegan/results/phase47_recovery_input_skip_20261204_001703_234452/phase47_comparison_report.md) and [phase47_comparison_report.json](../../timegan/results/phase47_recovery_input_skip_20261204_001703_234452/phase47_comparison_report.json) — ran unchanged under Python `3.14.0` / PyTorch `2.13.0+cpu` / NumPy `2.5.0` (`328.20 s` wall, `315.38 s` CPU).
 * **Gates:** Baseline-to-Phase-4.3 exact parity **PASS** (`3/3` seeds); zero-skip preflight & initialization parity **PASS** (`3/3` seeds); paired input/batch/noise hashes **PASS** (`3/3` seeds).
 
 ### Per-Seed Results (Bank A)
